@@ -1,0 +1,98 @@
+-- Controle de acesso no banco (RF05, matriz de permissões da seção 7 do PRD).
+-- hsc_app só tem SELECT nas tabelas (filtrado por RLS) e EXECUTE nas funções;
+-- toda mutação passa pelas funções SECURITY DEFINER, que aplicam as regras.
+-- Sem contexto de sessão (app.perfil etc.), tudo é negado.
+
+ALTER TABLE app.setor ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.usuario ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.usuario_setor ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.tipo_leito ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.convenio_acomodacao ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.colaborador_higienizacao ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.leito ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.reserva ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.execucao ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.historico ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS setor_select ON app.setor;
+CREATE POLICY setor_select ON app.setor FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS usuario_select ON app.usuario;
+CREATE POLICY usuario_select ON app.usuario FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS usuario_setor_select ON app.usuario_setor;
+CREATE POLICY usuario_setor_select ON app.usuario_setor FOR SELECT USING (
+  usuario_id = app.current_user_id()
+  OR app.current_perfil() IN ('NIR', 'ADMIN')
+);
+
+DROP POLICY IF EXISTS tipo_leito_select ON app.tipo_leito;
+CREATE POLICY tipo_leito_select ON app.tipo_leito FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS convenio_select ON app.convenio_acomodacao;
+CREATE POLICY convenio_select ON app.convenio_acomodacao FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS colaborador_select ON app.colaborador_higienizacao;
+CREATE POLICY colaborador_select ON app.colaborador_higienizacao FOR SELECT USING (
+  app.current_perfil() IN ('NIR', 'ADMIN', 'HIGIENIZACAO')
+);
+
+DROP POLICY IF EXISTS leito_select ON app.leito;
+CREATE POLICY leito_select ON app.leito FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS reserva_select ON app.reserva;
+CREATE POLICY reserva_select ON app.reserva FOR SELECT USING (
+  app.current_perfil() IN ('NIR', 'ADMIN')
+  OR (
+    app.current_perfil() = 'SETOR'
+    AND setor_origem_id = ANY (app.current_setores())
+  )
+  OR (
+    app.current_perfil() IN ('CAMAREIRA', 'HIGIENIZACAO')
+    AND estado IN ('SEM_LEITO', 'LEITO_DEFINIDO')
+  )
+);
+
+DROP POLICY IF EXISTS execucao_select ON app.execucao;
+CREATE POLICY execucao_select ON app.execucao FOR SELECT USING (
+  app.current_perfil() IN ('NIR', 'ADMIN', 'CAMAREIRA', 'HIGIENIZACAO')
+  OR (
+    app.current_perfil() = 'SETOR'
+    AND EXISTS (
+      SELECT 1 FROM app.reserva r
+      WHERE r.id = execucao.reserva_id
+        AND r.setor_origem_id = ANY (app.current_setores())
+    )
+  )
+);
+
+DROP POLICY IF EXISTS historico_select ON app.historico;
+CREATE POLICY historico_select ON app.historico FOR SELECT USING (
+  app.current_perfil() IN ('NIR', 'ADMIN')
+);
+
+GRANT SELECT ON ALL TABLES IN SCHEMA app TO hsc_app;
+GRANT USAGE ON ALL SEQUENCES IN SCHEMA app TO hsc_app;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA app TO hsc_app;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE hsc_owner IN SCHEMA app
+  GRANT SELECT ON TABLES TO hsc_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE hsc_owner IN SCHEMA app
+  GRANT USAGE ON SEQUENCES TO hsc_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE hsc_owner IN SCHEMA app
+  GRANT EXECUTE ON FUNCTIONS TO hsc_app;
+
+-- Internas: executáveis apenas pelo dono (dentro das funções definer).
+REVOKE EXECUTE ON FUNCTION app.atender_reserva(uuid, uuid) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION app.atender_reserva(uuid, uuid) FROM hsc_app;
+GRANT EXECUTE ON FUNCTION app.atender_reserva(uuid, uuid) TO hsc_owner;
+
+REVOKE EXECUTE ON FUNCTION app.gravar_historico(
+  app.historico_entidade, uuid, text, text, text, jsonb, text, uuid
+) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION app.gravar_historico(
+  app.historico_entidade, uuid, text, text, text, jsonb, text, uuid
+) FROM hsc_app;
+GRANT EXECUTE ON FUNCTION app.gravar_historico(
+  app.historico_entidade, uuid, text, text, text, jsonb, text, uuid
+) TO hsc_owner;

@@ -44,13 +44,19 @@ Plano de desenvolvimento: `docs/Plano de Desenvolvimento - MVP.md`
    npm run db:migrate
    ```
 
-5. Dados fictícios (quando disponíveis, a partir do M1):
+5. Dados fictícios:
 
    ```
    npm run db:seed
    ```
 
-6. Subir API e front-end em paralelo:
+6. Testes das regras de negócio e da matriz de permissões (61 testes SQL):
+
+   ```
+   npm test
+   ```
+
+7. Subir API e front-end em paralelo:
 
    ```
    npm run dev
@@ -80,6 +86,9 @@ docs          Plano, decisões e checklists
 | `npm run db:migrate`                  | Aplica migrações (role `hsc_owner`) |
 | `npm run db:migrate:down`             | Reverte a última migração           |
 | `npm run db:seed`                     | Aplica seeds                        |
+| `npm run db:sync`                     | Reaplica db/functions (desenvolvimento) |
+| `npm test`                            | Recria `hsc_reservas_test`, migra e roda os testes SQL |
+| `npm run db:test:recreate`            | Só recria o banco de teste (sem testes) |
 | `npm run lint` / `npm run format`     | ESLint / Prettier                   |
 | `npm run typecheck`                   | TypeScript em todos os workspaces   |
 
