@@ -1,0 +1,26 @@
+node_modules/
+dist/
+coverage/
+.vite/
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+
+.env
+.env.*
+!.env.example
+
+playwright-report/
+test-results/
+
+# Documentos do hospital (Word/Excel/PDF) ficam fora do repositorio por seguranca
+*.docx
+*.xlsx
+*.pdf
+*.jpeg
+*.jpg
+
+.idea/
+.vscode/*
+!.vscode/extensions.json

@@ -1,0 +1,35 @@
+{
+  "name": "hsc-reservas-leito",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sistema de Gestao de Reservas de Leito - HSC (monorepo)",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev --workspace apps/api\" \"npm run dev --workspace apps/web\"",
+    "dev:api": "npm run dev --workspace apps/api",
+    "dev:web": "npm run dev --workspace apps/web",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:migrate": "node db/scripts/migrate.cjs up",
+    "db:migrate:down": "node db/scripts/migrate.cjs down",
+    "db:seed": "node db/scripts/seed.cjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "concurrently": "^9.0.0",
+    "dotenv": "^16.4.7",
+    "eslint": "^9.0.0",
+    "eslint-config-prettier": "^10.0.0",
+    "node-pg-migrate": "^7.0.0",
+    "prettier": "^3.0.0",
+    "typescript-eslint": "^8.0.0"
+  }
+}
