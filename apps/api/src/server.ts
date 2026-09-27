@@ -1,4 +1,4 @@
-import '../env';
+import './env';
 import { buildApp } from './app';
 import { pool } from './db/pool';
 import { anexarSocketIo } from './realtime/soquete';

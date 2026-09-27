@@ -3,9 +3,9 @@ import { useEffect } from 'react';
 import { apiFetch } from './api';
 import { obterSoquete } from './soquete';
 import type { Atualizacao } from './soquete';
-import type { Setor, TipoLeito, Convenio, Leito, Colaboradora, Usuario } from './tipos';
+import type { Setor, TipoLeito, Convenio, Leito, Colaboradora, Usuario, Reserva } from './tipos';
 
-export type { Setor, TipoLeito, Convenio, Leito, Colaboradora, Usuario };
+export type { Setor, TipoLeito, Convenio, Leito, Colaboradora, Usuario, Reserva };
 
 export const chaves = {
   setores: ['setores'] as const,
@@ -14,17 +14,18 @@ export const chaves = {
   leitos: (setorId?: string) => ['leitos', setorId ?? 'todos'] as const,
   usuarios: ['usuarios'] as const,
   colaboradoras: ['colaboradoras'] as const,
+  reservas: ['reservas'] as const,
 };
 
 const CHAVE_POR_TABELA: Record<string, readonly (readonly string[])[]> = {
   setor: [['setores'], ['leitos']],
-  leito: [['leitos'], ['leitos-qr']],
+  leito: [['leitos'], ['leitos-qr'], ['reservas']],
   usuario: [['usuarios']],
   colaborador: [['colaboradoras']],
   tipo_leito: [['tipos-leito']],
   convenio: [['convenios']],
-  reserva: [['leitos']],
-  execucao: [['leitos']],
+  reserva: [['leitos'], ['reservas']],
+  execucao: [['leitos'], ['reservas']],
 };
 
 export function useInvalidacaoTempoReal(): void {
@@ -89,4 +90,8 @@ export function useUsuarios(): UseQueryResult<Usuario[]> {
 
 export function useColaboradoras(): UseQueryResult<Colaboradora[]> {
   return useDados('/colaboradoras', chaves.colaboradoras);
+}
+
+export function useReservas(): UseQueryResult<Reserva[]> {
+  return useDados('/reservas', chaves.reservas);
 }

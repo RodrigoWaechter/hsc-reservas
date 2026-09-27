@@ -66,6 +66,36 @@ export interface Usuario {
   setores: string[];
 }
 
+export type EstadoReserva = 'SEM_LEITO' | 'LEITO_DEFINIDO' | 'ATENDIDA' | 'CANCELADA';
+
+export interface Reserva {
+  id: string;
+  criado_em: string;
+  atendimento: string;
+  nome_paciente: string;
+  data_nascimento: string;
+  sexo: 'M' | 'F';
+  setor_origem_id: string;
+  setor_origem: string;
+  tipo_leito_id: string;
+  tipo_leito: string;
+  convenio_id: string;
+  convenio: string;
+  medico: string;
+  isolamento: string | null;
+  observacao: string | null;
+  prioridade: number | null;
+  estado: EstadoReserva;
+  leito_id: string | null;
+  leito: string | null;
+  criado_por: string;
+  criado_por_nome: string | null;
+  leito_associado_em: string | null;
+  atendida_em: string | null;
+  cancelada_em: string | null;
+  motivo_cancelamento: string | null;
+}
+
 export const PERFIS: { valor: Perfil; rotulo: string }[] = [
   { valor: 'ADMIN', rotulo: 'Administrador' },
   { valor: 'NIR', rotulo: 'NIR' },
@@ -86,4 +116,17 @@ export const TIPOS_LIMPEZA: Record<string, string> = {
   LEITO: 'Limpeza de leito',
   TERMINAL_PARCIAL: 'Terminal parcial',
   TERMINAL_COMPLETA: 'Terminal completa',
+};
+
+export const ESTADOS_RESERVA: Record<EstadoReserva, string> = {
+  SEM_LEITO: 'Sem leito',
+  LEITO_DEFINIDO: 'Leito definido',
+  ATENDIDA: 'Atendida',
+  CANCELADA: 'Cancelada',
+};
+
+export const ROTULO_PRIORIDADE: Record<number, string> = {
+  1: 'Prioridade 1',
+  2: 'Prioridade 2',
+  3: 'Prioridade 3',
 };

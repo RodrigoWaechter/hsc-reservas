@@ -38,7 +38,7 @@ export default async function registrarRotasLeitos(app: FastifyInstance): Promis
   app.get('/leitos', { preHandler: exigirAutenticacao }, async (req) => {
     const consulta = ConsultaLeitos.parse(req.query);
     return comContextoDoUsuario(id(req), async (c, ctx) => {
-      exigirPerfil(ctx, 'NIR', 'CAMAREIRA', 'HIGIENIZACAO', 'ADMIN');
+      exigirPerfil(ctx, 'NIR', 'CAMAREIRA', 'HIGIENIZACAO', 'ADMIN', 'SETOR');
       const comQr = consulta.comQr === '1' && ctx.perfil === 'ADMIN';
       const res = await c.query(
         comQr ? LISTA_LEITOS_COM_QR_SQL : LISTA_LEITOS_SQL,

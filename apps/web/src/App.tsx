@@ -7,6 +7,8 @@ import { Layout } from '@/componentes/layout';
 import { PaginaLogin } from '@/paginas/login';
 import { PaginaTrocarSenha } from '@/paginas/trocar-senha';
 import { PaginaInicio } from '@/paginas/inicio';
+import { PaginaPainel } from '@/paginas/painel';
+import { PaginaReservas } from '@/paginas/reservas';
 import { PaginaSetores } from '@/paginas/admin/setores';
 import { PaginaLeitos } from '@/paginas/admin/leitos';
 import { PaginaUsuarios } from '@/paginas/admin/usuarios';
@@ -49,11 +51,11 @@ export function App() {
           <Route element={<Layout />}>
             <Route path="/" element={<PaginaInicio />} />
             <Route element={<ExigirPerfil perfis={['ADMIN', 'NIR']} />}>
-              <Route path="/painel" element={<PaginaEmBreve marco="M4" titulo="Painel de reservas" />} />
+              <Route path="/painel" element={<PaginaPainel />} />
               <Route path="/consultas" element={<PaginaEmBreve marco="M6" titulo="Consulta de leitos" />} />
             </Route>
             <Route element={<ExigirPerfil perfis={['SETOR']} />}>
-              <Route path="/reservas" element={<PaginaEmBreve marco="M4" titulo="Minhas reservas" />} />
+              <Route path="/reservas" element={<PaginaReservas />} />
             </Route>
             <Route element={<ExigirPerfil perfis={['CAMAREIRA']} />}>
               <Route path="/vestir" element={<PaginaEmBreve marco="M5" titulo="Vestir leito" />} />
