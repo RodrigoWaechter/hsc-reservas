@@ -1,0 +1,110 @@
+import { Link } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { BedDouble, ClipboardList, Building2, IdCard, Settings2, QrCode, MonitorPlay, UserCog, ChevronRight } from 'lucide-react';
+import { useAuth } from '@/lib/auth';
+import type { Perfil } from '@/lib/tipos';
+
+interface Acesso {
+  para: string;
+  titulo: string;
+  descricao: string;
+  icone: typeof BedDouble;
+}
+
+const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
+  {
+    perfis: ['ADMIN', 'NIR'],
+    itens: [
+      {
+        para: '/painel',
+        titulo: 'Painel de reservas',
+        descricao: 'Pedidos, triagem e associação de leitos (M4)',
+        icone: ClipboardList,
+      },
+      {
+        para: '/consultas',
+        titulo: 'Consulta de leitos',
+        descricao: 'Estado dos leitos por setor e histórico (M6)',
+        icone: BedDouble,
+      },
+    ],
+  },
+  {
+    perfis: ['SETOR'],
+    itens: [
+      {
+        para: '/reservas',
+        titulo: 'Minhas reservas',
+        descricao: 'Pedidos do seu setor com aviso de leito pronto (M4)',
+        icone: ClipboardList,
+      },
+    ],
+  },
+  {
+    perfis: ['CAMAREIRA'],
+    itens: [
+      {
+        para: '/vestir',
+        titulo: 'Vestir leito',
+        descricao: 'Fila de vestir com início e fim (M5)',
+        icone: BedDouble,
+      },
+    ],
+  },
+  {
+    perfis: ['HIGIENIZACAO'],
+    itens: [
+      {
+        para: '/carrinho',
+        titulo: 'Carrinho de higienização',
+        descricao: 'Leitura de QR e registro de limpeza (M5)',
+        icone: MonitorPlay,
+      },
+    ],
+  },
+  {
+    perfis: ['ADMIN'],
+    itens: [
+      { para: '/cadastros/leitos', titulo: 'Leitos', descricao: 'Cadastro e QR por setor', icone: BedDouble },
+      { para: '/cadastros/setores', titulo: 'Setores', descricao: 'Setores solicitantes', icone: Building2 },
+      { para: '/cadastros/usuarios', titulo: 'Usuários', descricao: 'Contas e perfis de acesso', icone: UserCog },
+      { para: '/cadastros/colaboradoras', titulo: 'Colaboradoras', descricao: 'Higienizadoras e QR pessoal', icone: IdCard },
+      { para: '/cadastros/listas', titulo: 'Listas de apoio', descricao: 'Tipos de leito e convênios', icone: Settings2 },
+      { para: '/cadastros/etiquetas', titulo: 'Etiquetas QR', descricao: 'Etiquetas de leito e crachás (PDF)', icone: QrCode },
+    ],
+  },
+];
+
+export function PaginaInicio(): ReactNode {
+  const { usuario } = useAuth();
+  if (!usuario) return null;
+
+  const itens = ACESSOS.filter((grupo) => grupo.perfis.includes(usuario.perfil)).flatMap(
+    (grupo) => grupo.itens,
+  );
+
+  return (
+    <div className="mx-auto max-w-4xl">
+      <h1 className="text-2xl font-semibold">Olá, {usuario.nome}</h1>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Sistema de gestão de reservas de leito — escolha um acesso para começar.
+      </p>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        {itens.map((item) => (
+          <Link
+            key={item.para}
+            to={item.para}
+            className="group flex items-center gap-3 rounded-lg border bg-card p-4 transition-colors hover:bg-accent"
+          >
+            <item.icone className="size-5 shrink-0 text-muted-foreground" />
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{item.titulo}</p>
+              <p className="truncate text-sm text-muted-foreground">{item.descricao}</p>
+            </div>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}

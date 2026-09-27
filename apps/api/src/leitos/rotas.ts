@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { comContextoDoUsuario, chamar } from '../lib/contexto';
 import { ErroApp } from '../lib/erros';
-import { LISTA_LEITOS_SQL } from '../lib/consultas';
+import { LISTA_LEITOS_SQL, LISTA_LEITOS_COM_QR_SQL } from '../lib/consultas';
 import { exigirAutenticacao, exigirPerfil } from '../auth/guardas';
 
 const CorpoLeito = z.object({
@@ -15,6 +15,7 @@ const CorpoLeito = z.object({
 
 const ConsultaLeitos = z.object({
   setorId: z.string().uuid().optional(),
+  comQr: z.string().optional(),
 });
 
 const EntradaEstado = z.object({
@@ -38,7 +39,11 @@ export default async function registrarRotasLeitos(app: FastifyInstance): Promis
     const consulta = ConsultaLeitos.parse(req.query);
     return comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, 'NIR', 'CAMAREIRA', 'HIGIENIZACAO', 'ADMIN');
-      const res = await c.query(LISTA_LEITOS_SQL, [consulta.setorId ?? null]);
+      const comQr = consulta.comQr === '1' && ctx.perfil === 'ADMIN';
+      const res = await c.query(
+        comQr ? LISTA_LEITOS_COM_QR_SQL : LISTA_LEITOS_SQL,
+        [consulta.setorId ?? null],
+      );
       return res.rows;
     });
   });
@@ -72,6 +77,17 @@ export default async function registrarRotasLeitos(app: FastifyInstance): Promis
         corpo.ativo ?? null,
       ]);
       return { id: paramId(req) };
+    });
+  });
+
+  app.get('/leitos/:id/qr', { preHandler: exigirAutenticacao }, async (req) => {
+    return comContextoDoUsuario(id(req), async (c, ctx) => {
+      exigirPerfil(ctx, 'ADMIN');
+      const res = await c.query<{ qr_token: string }>(
+        'SELECT qr_token FROM app.leito WHERE id = $1',
+        [paramId(req)],
+      );
+      return { qrToken: res.rows[0]?.qr_token };
     });
   });
 

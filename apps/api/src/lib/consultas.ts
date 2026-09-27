@@ -52,9 +52,24 @@ export const HISTORICO_DA_RESERVA_SQL = `
 `;
 
 export const LISTA_LEITOS_SQL = `
-  SELECT l.id, l.identificacao, l.setor_id, s.nome AS setor, l.descricao_acomodacao,
+  SELECT l.id, l.identificacao, l.setor_id, s.nome AS setor, l.descricao_acomodacao, l.codigo_mv,
          l.estado::text AS estado, l.ativo, l.estado_atualizado_em,
          ua.nome AS estado_atualizado_por_nome, ca.nome AS estado_atualizado_por_colaboradora,
+         r.id AS reserva_id, r.nome_paciente AS reserva_paciente, r.atendimento AS reserva_atendimento
+  FROM app.leito l
+  JOIN app.setor s ON s.id = l.setor_id
+  LEFT JOIN app.usuario ua ON ua.id = l.estado_atualizado_por
+  LEFT JOIN app.colaborador_higienizacao ca ON ca.id = l.estado_atualizado_colaborador_id
+  LEFT JOIN app.reserva r ON r.leito_id = l.id AND r.estado IN ('SEM_LEITO', 'LEITO_DEFINIDO')
+  WHERE ($1::uuid IS NULL OR l.setor_id = $1::uuid)
+  ORDER BY s.nome, l.identificacao
+`;
+
+export const LISTA_LEITOS_COM_QR_SQL = `
+  SELECT l.id, l.identificacao, l.setor_id, s.nome AS setor, l.descricao_acomodacao, l.codigo_mv,
+         l.estado::text AS estado, l.ativo, l.estado_atualizado_em,
+         ua.nome AS estado_atualizado_por_nome, ca.nome AS estado_atualizado_por_colaboradora,
+         l.qr_token,
          r.id AS reserva_id, r.nome_paciente AS reserva_paciente, r.atendimento AS reserva_atendimento
   FROM app.leito l
   JOIN app.setor s ON s.id = l.setor_id

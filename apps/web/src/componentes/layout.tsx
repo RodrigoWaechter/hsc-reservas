@@ -1,0 +1,132 @@
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { BedDouble, Building2, ClipboardList, IdCard, LayoutGrid, LogOut, Menu, MonitorPlay, QrCode, Settings2, UserCog, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { useAuth } from '@/lib/auth';
+import { useInvalidacaoTempoReal } from '@/lib/dados';
+import { PERFIS } from '@/lib/tipos';
+
+interface ItemNavegacao {
+  para: string;
+  rotulo: string;
+  icone: typeof BedDouble;
+  perfis: PerfilLista[];
+}
+
+type PerfilLista = 'ADMIN' | 'NIR' | 'SETOR' | 'CAMAREIRA' | 'HIGIENIZACAO';
+
+const ITENS: ItemNavegacao[] = [
+  { para: '/', rotulo: 'Início', icone: LayoutGrid, perfis: ['ADMIN', 'NIR', 'SETOR', 'CAMAREIRA', 'HIGIENIZACAO'] },
+  { para: '/painel', rotulo: 'Painel de reservas', icone: ClipboardList, perfis: ['NIR', 'ADMIN'] },
+  { para: '/reservas', rotulo: 'Minhas reservas', icone: ClipboardList, perfis: ['SETOR'] },
+  { para: '/vestir', rotulo: 'Vestir leito', icone: BedDouble, perfis: ['CAMAREIRA'] },
+  { para: '/carrinho', rotulo: 'Carrinho de higienização', icone: MonitorPlay, perfis: ['HIGIENIZACAO'] },
+  { para: '/cadastros/leitos', rotulo: 'Leitos', icone: BedDouble, perfis: ['ADMIN'] },
+  { para: '/cadastros/setores', rotulo: 'Setores', icone: Building2, perfis: ['ADMIN'] },
+  { para: '/cadastros/usuarios', rotulo: 'Usuários', icone: UserCog, perfis: ['ADMIN'] },
+  { para: '/cadastros/colaboradoras', rotulo: 'Colaboradoras', icone: IdCard, perfis: ['ADMIN'] },
+  { para: '/cadastros/listas', rotulo: 'Listas de apoio', icone: Settings2, perfis: ['ADMIN'] },
+  { para: '/cadastros/etiquetas', rotulo: 'Etiquetas QR', icone: QrCode, perfis: ['ADMIN'] },
+];
+
+export function Layout(): ReactNode {
+  const { usuario, sair } = useAuth();
+  const navegar = useNavigate();
+  const [menuAberto, setMenuAberto] = useState(false);
+
+  useInvalidacaoTempoReal();
+
+  if (!usuario) return null;
+
+  const itens = ITENS.filter((item) => item.perfis.includes(usuario.perfil));
+
+  const rotuloPerfil = PERFIS.find((p) => p.valor === usuario.perfil)?.rotulo ?? usuario.perfil;
+
+  return (
+    <div className="flex min-h-screen">
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r bg-card p-4 transition-transform md:static md:translate-x-0',
+          menuAberto ? 'translate-x-0' : '-translate-x-full',
+        )}
+      >
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <p className="font-semibold leading-tight">Hospital Santa Casa</p>
+            <p className="text-xs text-muted-foreground">Gestão de reservas de leito</p>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            onClick={() => setMenuAberto(false)}
+            aria-label="Fechar menu"
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+        <nav className="flex flex-col gap-1">
+          {itens.map((item) => (
+            <NavLink
+              key={item.para}
+              to={item.para}
+              end={item.para === '/'}
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center gap-2 rounded-md px-3 py-2 text-sm',
+                  isActive ? 'bg-primary text-primary-foreground' : 'hover:bg-accent',
+                )
+              }
+              onClick={() => setMenuAberto(false)}
+            >
+              <item.icone className="size-4 shrink-0" />
+              {item.rotulo}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+
+      {menuAberto && (
+        <div
+          className="fixed inset-0 z-30 bg-black/40 md:hidden"
+          onClick={() => setMenuAberto(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center justify-between gap-4 border-b bg-card px-4 py-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            onClick={() => setMenuAberto(true)}
+            aria-label="Abrir menu"
+          >
+            <Menu className="size-5" />
+          </Button>
+          <div className="min-w-0 text-right">
+            <p className="truncate text-sm font-medium">{usuario.nome}</p>
+            <p className="text-xs text-muted-foreground">{rotuloPerfil}</p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              sair();
+              navegar('/login');
+            }}
+          >
+            <LogOut className="size-4" />
+            Sair
+          </Button>
+        </header>
+        <main className="flex-1 overflow-x-hidden p-4 md:p-6">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -1,31 +1,79 @@
-import { useEffect, useState } from 'react';
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { Toaster } from '@/components/ui/sonner';
+import { useAuth } from '@/lib/auth';
+import type { Perfil } from '@/lib/tipos';
+import { Layout } from '@/componentes/layout';
+import { PaginaLogin } from '@/paginas/login';
+import { PaginaTrocarSenha } from '@/paginas/trocar-senha';
+import { PaginaInicio } from '@/paginas/inicio';
+import { PaginaSetores } from '@/paginas/admin/setores';
+import { PaginaLeitos } from '@/paginas/admin/leitos';
+import { PaginaUsuarios } from '@/paginas/admin/usuarios';
+import { PaginaColaboradoras } from '@/paginas/admin/colaboradoras';
+import { PaginaListas } from '@/paginas/admin/listas';
+import { PaginaEtiquetas } from '@/paginas/admin/etiquetas';
+import { PaginaEmBreve } from '@/paginas/em-breve';
 
-interface Health {
-  status: string;
-  db: { ok: boolean; version?: string };
+function Carregando(): ReactNode {
+  return (
+    <div className="flex h-screen items-center justify-center text-muted-foreground">
+      Carregando...
+    </div>
+  );
+}
+
+function ExigirSessao(): ReactNode {
+  const { usuario, trocarSenha, carregando } = useAuth();
+
+  if (carregando) return <Carregando />;
+  if (!usuario) return <Navigate to="/login" replace />;
+  if (trocarSenha) return <Navigate to="/trocar-senha" replace />;
+  return <Outlet />;
+}
+
+function ExigirPerfil({ perfis, children }: { perfis: Perfil[]; children?: ReactNode }): ReactNode {
+  const { usuario } = useAuth();
+  if (!usuario) return <Navigate to="/login" replace />;
+  if (!perfis.includes(usuario.perfil)) return <Navigate to="/" replace />;
+  return children ?? <Outlet />;
 }
 
 export function App() {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => res.json())
-      .then(setHealth)
-      .catch(() => setErro('Falha ao chamar a API'));
-  }, []);
-
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: 24 }}>
-      <h1>Sistema de Gestão de Reservas de Leito</h1>
-      <p>Monorepo configurado — M0 concluído.</p>
-      {erro && <p style={{ color: 'crimson' }}>{erro}</p>}
-      {health && (
-        <p>
-          API: {health.status} — banco: {health.db.ok ? 'conectado' : 'indisponível'}
-        </p>
-      )}
-    </main>
+    <>
+      <Routes>
+        <Route path="/login" element={<PaginaLogin />} />
+        <Route path="/trocar-senha" element={<PaginaTrocarSenha />} />
+        <Route element={<ExigirSessao />}>
+          <Route element={<Layout />}>
+            <Route path="/" element={<PaginaInicio />} />
+            <Route element={<ExigirPerfil perfis={['ADMIN', 'NIR']} />}>
+              <Route path="/painel" element={<PaginaEmBreve marco="M4" titulo="Painel de reservas" />} />
+              <Route path="/consultas" element={<PaginaEmBreve marco="M6" titulo="Consulta de leitos" />} />
+            </Route>
+            <Route element={<ExigirPerfil perfis={['SETOR']} />}>
+              <Route path="/reservas" element={<PaginaEmBreve marco="M4" titulo="Minhas reservas" />} />
+            </Route>
+            <Route element={<ExigirPerfil perfis={['CAMAREIRA']} />}>
+              <Route path="/vestir" element={<PaginaEmBreve marco="M5" titulo="Vestir leito" />} />
+            </Route>
+            <Route element={<ExigirPerfil perfis={['HIGIENIZACAO']} />}>
+              <Route path="/carrinho" element={<PaginaEmBreve marco="M5" titulo="Carrinho de higienização" />} />
+            </Route>
+            <Route element={<ExigirPerfil perfis={['ADMIN']} />}>
+              <Route path="/cadastros/setores" element={<PaginaSetores />} />
+              <Route path="/cadastros/leitos" element={<PaginaLeitos />} />
+              <Route path="/cadastros/usuarios" element={<PaginaUsuarios />} />
+              <Route path="/cadastros/colaboradoras" element={<PaginaColaboradoras />} />
+              <Route path="/cadastros/listas" element={<PaginaListas />} />
+              <Route path="/cadastros/etiquetas" element={<PaginaEtiquetas />} />
+            </Route>
+          </Route>
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <Toaster position="top-center" richColors />
+    </>
   );
 }
