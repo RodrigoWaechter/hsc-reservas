@@ -27,7 +27,8 @@ import { useAlertasReserva } from '@/lib/alertas';
 import { formatarDecorrido } from '@/lib/decorrido';
 import { filtrarReservas, rotuloFiltroEstado, type FiltroEstado, type FiltroPeriodo } from '@/lib/logica-reservas';
 import { useTick } from '@/lib/tique';
-import { ESTADOS_LEITO, ESTADOS_RESERVA, type Reserva } from '@/lib/tipos';
+import { ESTADOS_RESERVA, type Reserva } from '@/lib/tipos';
+import { BadgeEstadoLeito } from '@/components/estado-leito';
 
 const CHAVE_PRONTOS = 'hsc.prontos-reconhecidos';
 
@@ -51,9 +52,11 @@ function guardarReconhecidos(ids: string[]): void {
 
 export function PaginaReservas(): ReactNode {
   const { usuario } = useAuth();
-  const consultaReservas = useReservas();
+  // Refetch de 30 s como rede de segurança: se o socket cair (ex.: token
+  // vencido na reconexão), a tela se recupera sozinha (RNF03).
+  const consultaReservas = useReservas({ refetchInterval: 30_000 });
   const consultaSetores = useSetores();
-  const consultaLeitos = useLeitos();
+  const consultaLeitos = useLeitos(undefined, { refetchInterval: 30_000 });
 
   useAlertasReserva(consultaReservas.data, { aoLeitoPronto: true });
   useTick(30000);
@@ -218,9 +221,10 @@ export function PaginaReservas(): ReactNode {
                       {ESTADOS_RESERVA[r.estado] ?? r.estado}
                     </Badge>
                     {r.estado === 'LEITO_DEFINIDO' && r.leito_id && (
-                      <span className="ml-2 text-xs text-muted-foreground">
-                        {ESTADOS_LEITO[mapaLeitos.get(r.leito_id)?.estado ?? ''] ?? ''}
-                      </span>
+                      <BadgeEstadoLeito
+                        estado={mapaLeitos.get(r.leito_id)?.estado ?? ''}
+                        className="ml-2"
+                      />
                     )}
                     {r.motivo_cancelamento && r.estado === 'CANCELADA' && (
                       <p className="mt-1 max-w-48 text-xs text-muted-foreground">

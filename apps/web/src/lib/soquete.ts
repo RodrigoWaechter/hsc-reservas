@@ -39,6 +39,11 @@ export function conectarSoquete(token: string): void {
 export function atualizarToken(token: string): void {
   if (soquete) {
     soquete.auth = { token };
+    // Reconexão com token vencido falha no handshake; com o token novo,
+    // religa imediatamente se o soquete estiver desligado.
+    if (soquete.disconnected) {
+      soquete.connect();
+    }
   }
 }
 

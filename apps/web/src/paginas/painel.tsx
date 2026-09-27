@@ -6,6 +6,7 @@ import { Plus, MonitorPlay } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { BadgeEstadoLeito } from '@/components/estado-leito';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
@@ -174,9 +175,7 @@ function DialogoLeito({
                       com reserva
                     </Badge>
                   )}
-                  <Badge variant="secondary" className="text-xs">
-                    {ESTADOS_LEITO[leito.estado] ?? leito.estado}
-                  </Badge>
+                  <BadgeEstadoLeito estado={leito.estado} />
                 </span>
               </button>
             ))}
@@ -400,7 +399,7 @@ function LinhaReserva({
         {reserva.estado === 'LEITO_DEFINIDO' && (
           <>
             <Badge variant="secondary">Leito {reserva.leito}</Badge>
-            {estadoLeito && <Badge variant="outline">{ESTADOS_LEITO[estadoLeito] ?? estadoLeito}</Badge>}
+            {estadoLeito && <BadgeEstadoLeito estado={estadoLeito} />}
           </>
         )}
         {reserva.estado === 'ATENDIDA' && (
@@ -484,8 +483,10 @@ function SecaoGrupo({
 
 export function PaginaPainel(): ReactNode {
   const navegar = useNavigate();
-  const consultaReservas = useReservas();
-  const consultaLeitos = useLeitos();
+  // Refetch de 30 s como rede de segurança: se o socket cair (ex.: token
+  // vencido na reconexão), o painel se recupera sozinho (RNF03).
+  const consultaReservas = useReservas({ refetchInterval: 30_000 });
+  const consultaLeitos = useLeitos(undefined, { refetchInterval: 30_000 });
   const consultaSetores = useSetores();
 
   useAlertasReserva(consultaReservas.data, { aoNovoPedido: true, aoLeitoPronto: true });

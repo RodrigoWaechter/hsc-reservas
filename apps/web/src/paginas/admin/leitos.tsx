@@ -33,7 +33,7 @@ import {
 } from '@/components/ui/table';
 import { apiFetch, ErroApi } from '@/lib/api';
 import { useLeitos, useSetores, type Leito } from '@/lib/dados';
-import { ESTADOS_LEITO } from '@/lib/tipos';
+import { BadgeEstadoLeito } from '@/components/estado-leito';
 import { baixarPdf, gerarPdfEtiquetasLeitos } from '@/lib/etiquetas';
 
 function FormularioLeito({
@@ -270,7 +270,7 @@ export function PaginaLeitos(): ReactNode {
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">{leito.setor}</TableCell>
                   <TableCell>
-                    <Badge variant="secondary">{ESTADOS_LEITO[leito.estado] ?? leito.estado}</Badge>
+                    <BadgeEstadoLeito estado={leito.estado} />
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
                     {leito.reserva_id

@@ -9,7 +9,8 @@ import { FaixaOffline } from '@/componentes/faixa-offline';
 import { useLeitos, useReservas, useInvalidacaoTempoReal } from '@/lib/dados';
 import { agruparPainel } from '@/lib/logica-reservas';
 import { useTick } from '@/lib/tique';
-import { ESTADOS_LEITO, ROTULO_PRIORIDADE, type Leito } from '@/lib/tipos';
+import { ROTULO_PRIORIDADE, type Leito } from '@/lib/tipos';
+import { BadgeEstadoLeito } from '@/components/estado-leito';
 
 function ColunaTV({
   grupo,
@@ -48,14 +49,19 @@ function ColunaTV({
             </p>
             <p className="text-base text-muted-foreground">
               {r.estado === 'LEITO_DEFINIDO'
-                ? `Leito ${r.leito} — ${
-                    r.leito_id
-                      ? (ESTADOS_LEITO[mapaLeitos.get(r.leito_id)?.estado ?? ''] ?? '')
-                      : ''
-                  }`
+                ? `Leito ${r.leito}`
                 : r.estado === 'SEM_LEITO'
                   ? `Esperando há ${Math.max(0, Math.floor((agora.getTime() - new Date(r.criado_em).getTime()) / 60000))} min`
                   : ''}
+              {r.estado === 'LEITO_DEFINIDO' && r.leito_id && mapaLeitos.has(r.leito_id) && (
+                <>
+                  {' — '}
+                  <BadgeEstadoLeito
+                    estado={mapaLeitos.get(r.leito_id)?.estado ?? ''}
+                    className="h-7 align-middle text-base"
+                  />
+                </>
+              )}
             </p>
           </div>
         ))}

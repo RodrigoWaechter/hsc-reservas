@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { BadgeEstadoLeito } from '@/components/estado-leito';
 import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
@@ -203,7 +204,7 @@ export function PaginaConsultas(): ReactNode {
                     <p className="text-xs text-muted-foreground">{leito.setor}</p>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="secondary">{ESTADOS_LEITO[leito.estado] ?? leito.estado}</Badge>
+                    <BadgeEstadoLeito estado={leito.estado} />
                     {leito.estado === 'PRONTO' && !leito.reserva_id && (
                       <Badge variant="outline" className="ml-1">
                         Antecipado
