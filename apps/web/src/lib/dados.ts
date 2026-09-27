@@ -3,9 +3,29 @@ import { useEffect } from 'react';
 import { apiFetch } from './api';
 import { obterSoquete } from './soquete';
 import type { Atualizacao } from './soquete';
-import type { Setor, TipoLeito, Convenio, Leito, Colaboradora, Usuario, Reserva } from './tipos';
+import type {
+  Setor,
+  TipoLeito,
+  Convenio,
+  Leito,
+  Colaboradora,
+  Usuario,
+  Reserva,
+  ItemFila,
+  ExecucaoAberta,
+} from './tipos';
 
-export type { Setor, TipoLeito, Convenio, Leito, Colaboradora, Usuario, Reserva };
+export type {
+  Setor,
+  TipoLeito,
+  Convenio,
+  Leito,
+  Colaboradora,
+  Usuario,
+  Reserva,
+  ItemFila,
+  ExecucaoAberta,
+};
 
 export const chaves = {
   setores: ['setores'] as const,
@@ -15,17 +35,19 @@ export const chaves = {
   usuarios: ['usuarios'] as const,
   colaboradoras: ['colaboradoras'] as const,
   reservas: ['reservas'] as const,
+  fila: ['fila'] as const,
+  execucoes: ['execucoes'] as const,
 };
 
 const CHAVE_POR_TABELA: Record<string, readonly (readonly string[])[]> = {
   setor: [['setores'], ['leitos']],
-  leito: [['leitos'], ['leitos-qr'], ['reservas']],
+  leito: [['leitos'], ['leitos-qr'], ['reservas'], ['fila']],
   usuario: [['usuarios']],
   colaborador: [['colaboradoras']],
   tipo_leito: [['tipos-leito']],
   convenio: [['convenios']],
-  reserva: [['leitos'], ['reservas']],
-  execucao: [['leitos'], ['reservas']],
+  reserva: [['leitos'], ['reservas'], ['fila']],
+  execucao: [['leitos'], ['reservas'], ['fila'], ['execucoes']],
 };
 
 export function useInvalidacaoTempoReal(): void {
@@ -94,4 +116,12 @@ export function useColaboradoras(): UseQueryResult<Colaboradora[]> {
 
 export function useReservas(): UseQueryResult<Reserva[]> {
   return useDados('/reservas', chaves.reservas);
+}
+
+export function useFila(): UseQueryResult<ItemFila[]> {
+  return useDados('/fila', chaves.fila);
+}
+
+export function useExecucoesAbertas(): UseQueryResult<ExecucaoAberta[]> {
+  return useDados('/execucoes?abertas=1', chaves.execucoes);
 }

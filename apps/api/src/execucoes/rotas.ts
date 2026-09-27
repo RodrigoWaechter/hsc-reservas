@@ -58,8 +58,8 @@ export default async function registrarRotasExecucoes(app: FastifyInstance): Pro
     return comContextoDoUsuario(id(req), async (c) => {
       const res = await c.query(
         `
-        SELECT e.id, e.leito_id, l.identificacao AS leito, e.reserva_id, r.atendimento,
-               r.nome_paciente, e.etapa::text AS etapa, e.tipo_limpeza::text AS tipo_limpeza,
+        SELECT e.id, e.leito_id, l.identificacao AS leito, l.qr_token AS "leitoToken", e.reserva_id,
+               r.atendimento, r.nome_paciente, e.etapa::text AS etapa, e.tipo_limpeza::text AS tipo_limpeza,
                e.inicio_em, e.fim_em, e.inicio_por, ui.nome AS inicio_por_nome,
                e.inicio_colaborador_id, ch.nome AS colaboradora, e.entrada_manual
         FROM app.execucao e

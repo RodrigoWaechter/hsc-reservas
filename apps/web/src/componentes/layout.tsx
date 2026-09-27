@@ -1,7 +1,7 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { BedDouble, Building2, ClipboardList, IdCard, LayoutGrid, LogOut, Menu, MonitorPlay, QrCode, Settings2, UserCog, X } from 'lucide-react';
+import { BedDouble, Building2, ClipboardList, IdCard, LayoutGrid, ListChecks, LogOut, Menu, MonitorPlay, QrCode, Settings2, UserCog, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth';
@@ -20,6 +20,7 @@ type PerfilLista = 'ADMIN' | 'NIR' | 'SETOR' | 'CAMAREIRA' | 'HIGIENIZACAO';
 const ITENS: ItemNavegacao[] = [
   { para: '/', rotulo: 'Início', icone: LayoutGrid, perfis: ['ADMIN', 'NIR', 'SETOR', 'CAMAREIRA', 'HIGIENIZACAO'] },
   { para: '/painel', rotulo: 'Painel de reservas', icone: ClipboardList, perfis: ['NIR', 'ADMIN'] },
+  { para: '/fila', rotulo: 'Fila de trabalho', icone: ListChecks, perfis: ['NIR', 'ADMIN'] },
   { para: '/reservas', rotulo: 'Minhas reservas', icone: ClipboardList, perfis: ['SETOR'] },
   { para: '/vestir', rotulo: 'Vestir leito', icone: BedDouble, perfis: ['CAMAREIRA'] },
   { para: '/carrinho', rotulo: 'Carrinho de higienização', icone: MonitorPlay, perfis: ['HIGIENIZACAO'] },
@@ -34,6 +35,7 @@ const ITENS: ItemNavegacao[] = [
 export function Layout(): ReactNode {
   const { usuario, sair } = useAuth();
   const navegar = useNavigate();
+  const local = useLocation();
   const [menuAberto, setMenuAberto] = useState(false);
 
   useInvalidacaoTempoReal();
@@ -43,6 +45,33 @@ export function Layout(): ReactNode {
   const itens = ITENS.filter((item) => item.perfis.includes(usuario.perfil));
 
   const rotuloPerfil = PERFIS.find((p) => p.valor === usuario.perfil)?.rotulo ?? usuario.perfil;
+
+  if (usuario.perfil === 'HIGIENIZACAO' && local.pathname === '/carrinho') {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="flex items-center justify-between border-b bg-card px-4 py-2">
+          <p className="text-sm font-semibold">Carrinho de higienização</p>
+          <div className="flex items-center gap-2">
+            <p className="text-xs text-muted-foreground">{usuario.nome}</p>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                sair();
+                navegar('/login');
+              }}
+            >
+              <LogOut className="size-4" />
+              Sair
+            </Button>
+          </div>
+        </header>
+        <main className="p-4">
+          <Outlet />
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen">

@@ -130,3 +130,45 @@ export const ROTULO_PRIORIDADE: Record<number, string> = {
   2: 'Prioridade 2',
   3: 'Prioridade 3',
 };
+
+export interface ItemFila {
+  leito_id: string;
+  leito: string;
+  leito_token: string;
+  setor_id: string;
+  setor: string;
+  estado: 'SUJO' | 'LIMPO';
+  reserva_id: string | null;
+  atendimento: string | null;
+  nome_paciente: string | null;
+  prioridade: number | null;
+  isolamento: string | null;
+  tipo_leito: string | null;
+}
+
+export interface ExecucaoAberta {
+  id: string;
+  leito_id: string;
+  leito: string;
+  leitoToken: string;
+  reserva_id: string | null;
+  atendimento: string | null;
+  nome_paciente: string | null;
+  etapa: 'LIMPEZA' | 'VESTIR';
+  tipo_limpeza: string | null;
+  inicio_em: string;
+  fim_em: string | null;
+  inicio_por: string;
+  inicio_por_nome: string | null;
+  inicio_colaborador_id: string | null;
+  colaboradora: string | null;
+  entrada_manual: boolean;
+}
+
+export interface ResultadoExecucao {
+  leito_id: string;
+  identificacao: string;
+  reserva_id: string | null;
+  pedir_confirmacao?: boolean;
+  mensagem?: string;
+}

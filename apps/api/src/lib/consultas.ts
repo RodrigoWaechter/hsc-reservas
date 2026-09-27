@@ -81,7 +81,7 @@ export const LISTA_LEITOS_COM_QR_SQL = `
 `;
 
 export const FILA_SQL = `
-  SELECT l.id AS leito_id, l.identificacao AS leito, l.setor_id, s.nome AS setor,
+  SELECT l.id AS leito_id, l.identificacao AS leito, l.qr_token AS leito_token, l.setor_id, s.nome AS setor,
          l.estado::text AS estado,
          r.id AS reserva_id, r.atendimento, r.nome_paciente, r.prioridade, r.isolamento,
          t.descricao AS tipo_leito

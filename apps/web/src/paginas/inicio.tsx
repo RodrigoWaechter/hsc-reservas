@@ -22,6 +22,12 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
         icone: ClipboardList,
       },
       {
+        para: '/fila',
+        titulo: 'Fila de trabalho',
+        descricao: 'Leitos a limpar e a vestir, com correções (RF32)',
+        icone: ClipboardList,
+      },
+      {
         para: '/consultas',
         titulo: 'Consulta de leitos',
         descricao: 'Estado dos leitos por setor e histórico (M6)',
@@ -46,7 +52,7 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
       {
         para: '/vestir',
         titulo: 'Vestir leito',
-        descricao: 'Fila de vestir com início e fim (M5)',
+        descricao: 'Fila de vestir: inicie e finalize (RF35/RF36)',
         icone: BedDouble,
       },
     ],
@@ -57,7 +63,7 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
       {
         para: '/carrinho',
         titulo: 'Carrinho de higienização',
-        descricao: 'Leitura de QR e registro de limpeza (M5)',
+        descricao: 'Quiosque: QR do crachá e do leito (RF38)',
         icone: MonitorPlay,
       },
     ],

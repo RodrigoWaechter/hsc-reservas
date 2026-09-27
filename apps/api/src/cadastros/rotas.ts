@@ -138,7 +138,7 @@ export default async function registrarRotasCadastros(app: FastifyInstance): Pro
 
   app.get('/colaboradoras', { preHandler: exigirAutenticacao }, async (req) => {
     return comContextoDoUsuario(id(req), async (c, ctx) => {
-      exigirPerfil(ctx, 'ADMIN');
+      exigirPerfil(ctx, 'ADMIN', 'HIGIENIZACAO');
       const res = await c.query(
         `SELECT id, nome, matricula, qr_token AS "qrToken", ativo, criado_em
          FROM app.colaborador_higienizacao ORDER BY nome`,

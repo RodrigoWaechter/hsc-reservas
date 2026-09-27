@@ -10,6 +10,7 @@ export default tseslint.config(
       '**/coverage/**',
       'apps/web/**',
       'db/scripts/*.cjs',
+      'scripts/*.cjs',
       'eslint.config.mjs',
     ],
   },

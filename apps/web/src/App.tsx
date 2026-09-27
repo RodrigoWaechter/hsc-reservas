@@ -9,6 +9,9 @@ import { PaginaTrocarSenha } from '@/paginas/trocar-senha';
 import { PaginaInicio } from '@/paginas/inicio';
 import { PaginaPainel } from '@/paginas/painel';
 import { PaginaReservas } from '@/paginas/reservas';
+import { PaginaFila } from '@/paginas/fila';
+import { PaginaVestir } from '@/paginas/vestir';
+import { PaginaCarrinho } from '@/paginas/carrinho';
 import { PaginaSetores } from '@/paginas/admin/setores';
 import { PaginaLeitos } from '@/paginas/admin/leitos';
 import { PaginaUsuarios } from '@/paginas/admin/usuarios';
@@ -57,11 +60,14 @@ export function App() {
             <Route element={<ExigirPerfil perfis={['SETOR']} />}>
               <Route path="/reservas" element={<PaginaReservas />} />
             </Route>
+            <Route element={<ExigirPerfil perfis={['NIR', 'ADMIN']} />}>
+              <Route path="/fila" element={<PaginaFila />} />
+            </Route>
             <Route element={<ExigirPerfil perfis={['CAMAREIRA']} />}>
-              <Route path="/vestir" element={<PaginaEmBreve marco="M5" titulo="Vestir leito" />} />
+              <Route path="/vestir" element={<PaginaVestir />} />
             </Route>
             <Route element={<ExigirPerfil perfis={['HIGIENIZACAO']} />}>
-              <Route path="/carrinho" element={<PaginaEmBreve marco="M5" titulo="Carrinho de higienização" />} />
+              <Route path="/carrinho" element={<PaginaCarrinho />} />
             </Route>
             <Route element={<ExigirPerfil perfis={['ADMIN']} />}>
               <Route path="/cadastros/setores" element={<PaginaSetores />} />

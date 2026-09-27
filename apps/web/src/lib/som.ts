@@ -45,3 +45,21 @@ export function tocarLeitoPronto(): void {
     { frequencia: 1320, inicio: 0.32, duracao: 0.18 },
   ]);
 }
+
+export function tocarSucesso(): void {
+  tocar([
+    { frequencia: 880, inicio: 0, duracao: 0.1 },
+    { frequencia: 1175, inicio: 0.12, duracao: 0.18 },
+  ]);
+}
+
+export function tocarErro(): void {
+  tocar([
+    { frequencia: 330, inicio: 0, duracao: 0.15 },
+    { frequencia: 262, inicio: 0.18, duracao: 0.2 },
+  ]);
+}
+
+export function tocarBip(): void {
+  tocar([{ frequencia: 1047, inicio: 0, duracao: 0.08 }]);
+}
