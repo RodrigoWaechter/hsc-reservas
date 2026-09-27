@@ -86,14 +86,18 @@ function DialogoAjuste({
         <DialogHeader>
           <DialogTitle>Ajustar estado — {leito.identificacao}</DialogTitle>
           <DialogDescription>
-            Estado atual: {ESTADOS_LEITO[leito.estado] ?? leito.estado}. Se o novo estado for
-            Pronto e houver reserva aberta, a reserva é atendida na hora.
+            Estado atual: {ESTADOS_LEITO[leito.estado] ?? leito.estado}. Se o novo estado for Pronto
+            e houver reserva aberta, a reserva é atendida na hora.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={enviar} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label>Novo estado</Label>
-            <Select value={estado} onValueChange={(v) => setEstado(v ?? null)}>
+            <Select
+              value={estado}
+              onValueChange={(v) => setEstado(v ?? null)}
+              items={ESTADOS_LEITO}
+            >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Selecione o estado" />
               </SelectTrigger>
@@ -153,7 +157,11 @@ export function PaginaConsultas(): ReactNode {
       <div className="mb-4 grid max-w-lg gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <span className="text-sm text-muted-foreground">Setor</span>
-          <Select value={setorFiltro} onValueChange={(v) => setSetorFiltro(v ?? null)}>
+          <Select
+            value={setorFiltro}
+            onValueChange={(v) => setSetorFiltro(v ?? null)}
+            items={Object.fromEntries((consultaSetores.data ?? []).map((s) => [s.id, s.nome]))}
+          >
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Todos os setores" />
             </SelectTrigger>
@@ -168,7 +176,11 @@ export function PaginaConsultas(): ReactNode {
         </div>
         <div className="flex flex-col gap-2">
           <span className="text-sm text-muted-foreground">Estado</span>
-          <Select value={estadoFiltro} onValueChange={(v) => setEstadoFiltro(v ?? 'TODOS')}>
+          <Select
+            value={estadoFiltro}
+            onValueChange={(v) => setEstadoFiltro(v ?? 'TODOS')}
+            items={{ TODOS: 'Todos os estados', ...ESTADOS_LEITO }}
+          >
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>

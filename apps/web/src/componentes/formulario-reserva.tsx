@@ -74,7 +74,9 @@ export function FormularioReserva({
   const consultaTipos = useTiposLeito();
   const consultaConvenios = useConvenios();
 
-  const [setor, setSetor] = useState<string | null>(reserva?.setor_origem_id ?? setorPadrao ?? null);
+  const [setor, setSetor] = useState<string | null>(
+    reserva?.setor_origem_id ?? setorPadrao ?? null,
+  );
   const [atendimento, setAtendimento] = useState(reserva?.atendimento ?? '');
   const [nome, setNome] = useState(reserva?.nome_paciente ?? '');
   const [nascimento, setNascimento] = useState(reserva?.data_nascimento ?? '');
@@ -88,6 +90,14 @@ export function FormularioReserva({
 
   const tipos = (consultaTipos.data ?? []).filter((t) => t.ativo);
   const convenios = (consultaConvenios.data ?? []).filter((c) => c.ativo);
+
+  // Mapa id -> rótulo para o Base UI resolver o texto do Select.Value
+  // (sem items ele exibe o valor cru, ex.: o UUID do registro).
+  const itensSetor = Object.fromEntries(setoresDisponiveis.map((s) => [s.id, s.nome]));
+  const itensTipo = Object.fromEntries((consultaTipos.data ?? []).map((t) => [t.id, t.descricao]));
+  const itensConvenio = Object.fromEntries(
+    (consultaConvenios.data ?? []).map((c) => [c.id, c.descricao]),
+  );
 
   const salvar = useMutation({
     mutationFn: async (confirmarDuplicidade: boolean) => {
@@ -105,7 +115,10 @@ export function FormularioReserva({
         confirmarDuplicidade,
       );
       if (reserva) {
-        return apiFetch(`/reservas/${reserva.id}`, { method: 'PATCH', body: JSON.stringify(corpo) });
+        return apiFetch(`/reservas/${reserva.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(corpo),
+        });
       }
       return apiFetch('/reservas', { method: 'POST', body: JSON.stringify(corpo) });
     },
@@ -116,11 +129,7 @@ export function FormularioReserva({
       aoFechar(true);
     },
     onError: (excecao) => {
-      if (
-        excecao instanceof ErroApi &&
-        excecao.codigo === 'RESERVA_ABERTA_EXISTENTE' &&
-        !reserva
-      ) {
+      if (excecao instanceof ErroApi && excecao.codigo === 'RESERVA_ABERTA_EXISTENTE' && !reserva) {
         const campos = excecao.campos as unknown as ErroDuplicidade | undefined;
         if (campos?.reservaId) {
           setDuplicidade({ reservaId: campos.reservaId, nomePaciente: campos.nomePaciente ?? '' });
@@ -171,7 +180,7 @@ export function FormularioReserva({
           <form onSubmit={enviar} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Label>Setor de origem</Label>
-              <Select value={setor} onValueChange={(v) => setSetor(v ?? null)}>
+              <Select value={setor} onValueChange={(v) => setSetor(v ?? null)} items={itensSetor}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Selecione o setor" />
                 </SelectTrigger>
@@ -219,7 +228,11 @@ export function FormularioReserva({
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-2">
                 <Label>Sexo</Label>
-                <Select value={sexo} onValueChange={(v) => setSexo(v ?? 'M')}>
+                <Select
+                  value={sexo}
+                  onValueChange={(v) => setSexo(v ?? 'M')}
+                  items={{ M: 'Masculino', F: 'Feminino' }}
+                >
                   <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
@@ -242,7 +255,11 @@ export function FormularioReserva({
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-2">
                 <Label>Tipo de leito</Label>
-                <Select value={tipoLeitoId} onValueChange={(v) => setTipoLeitoId(v ?? null)}>
+                <Select
+                  value={tipoLeitoId}
+                  onValueChange={(v) => setTipoLeitoId(v ?? null)}
+                  items={itensTipo}
+                >
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Selecione" />
                   </SelectTrigger>
@@ -257,7 +274,11 @@ export function FormularioReserva({
               </div>
               <div className="flex flex-col gap-2">
                 <Label>Convênio/acomodação</Label>
-                <Select value={convenioId} onValueChange={(v) => setConvenioId(v ?? null)}>
+                <Select
+                  value={convenioId}
+                  onValueChange={(v) => setConvenioId(v ?? null)}
+                  items={itensConvenio}
+                >
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Selecione" />
                   </SelectTrigger>
@@ -307,8 +328,8 @@ export function FormularioReserva({
             <DialogTitle>Reserva aberta existente (RF15)</DialogTitle>
             <DialogDescription>
               Já existe reserva aberta para o atendimento {atendimento.trim()}
-              {duplicidade?.nomePaciente ? ` do paciente ${duplicidade.nomePaciente}` : ''}.
-              Deseja criar outra reserva mesmo assim?
+              {duplicidade?.nomePaciente ? ` do paciente ${duplicidade.nomePaciente}` : ''}. Deseja
+              criar outra reserva mesmo assim?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

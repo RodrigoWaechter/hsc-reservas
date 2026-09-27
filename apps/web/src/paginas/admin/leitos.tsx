@@ -56,6 +56,10 @@ function FormularioLeito({
   const [codigoMv, setCodigoMv] = useState(leito?.codigo_mv ?? '');
   const [ativo, setAtivo] = useState(leito?.ativo ?? true);
 
+  // Mapa id -> rótulo para o Base UI resolver o texto do Select.Value
+  // (sem items ele exibe o valor cru, ex.: o UUID do registro).
+  const itensSetor = Object.fromEntries(setores.map((s) => [s.id, s.nome]));
+
   const salvar = useMutation({
     mutationFn: async () => {
       const corpo = {
@@ -106,13 +110,14 @@ function FormularioLeito({
         <DialogHeader>
           <DialogTitle>{leito ? 'Editar leito' : 'Novo leito'}</DialogTitle>
           <DialogDescription>
-            A identificação é normalizada (maiúsculas, sem espaços) e deve ser única no setor (HU10).
+            A identificação é normalizada (maiúsculas, sem espaços) e deve ser única no setor
+            (HU10).
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={enviar} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label>Setor</Label>
-            <Select value={setor} onValueChange={(v) => setSetor(v ?? null)}>
+            <Select value={setor} onValueChange={(v) => setSetor(v ?? null)} items={itensSetor}>
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Selecione o setor" />
               </SelectTrigger>
@@ -183,6 +188,10 @@ export function PaginaLeitos(): ReactNode {
   const setores = consultaSetores.data ?? [];
   const leitos = consulta.data ?? [];
 
+  // Mapa id -> rótulo para o Base UI resolver o texto do Select.Value
+  // (sem items ele exibe o valor cru, ex.: o UUID do registro).
+  const itensSetor = Object.fromEntries(setores.map((s) => [s.id, s.nome]));
+
   const reemitir = useMutation({
     mutationFn: async (leitoId: string) =>
       apiFetch<{ qrToken: string }>(`/leitos/${leitoId}/qr`, { method: 'POST' }),
@@ -200,7 +209,9 @@ export function PaginaLeitos(): ReactNode {
   async function imprimirEtiqueta(leito: Leito): Promise<void> {
     try {
       const dados = await apiFetch<{ qrToken: string }>(`/leitos/${leito.id}/qr`);
-      const pdf = await gerarPdfEtiquetasLeitos(leito.setor, [{ ...leito, qr_token: dados.qrToken }]);
+      const pdf = await gerarPdfEtiquetasLeitos(leito.setor, [
+        { ...leito, qr_token: dados.qrToken },
+      ]);
       baixarPdf(pdf, `etiqueta-${leito.identificacao}.pdf`);
       toast.success('Etiqueta gerada.');
     } catch (excecao) {
@@ -225,7 +236,11 @@ export function PaginaLeitos(): ReactNode {
 
       <div className="mb-4 max-w-xs">
         <Label>Filtrar por setor</Label>
-        <Select value={setorFiltro} onValueChange={(v) => setSetorFiltro(v ?? null)}>
+        <Select
+          value={setorFiltro}
+          onValueChange={(v) => setSetorFiltro(v ?? null)}
+          items={itensSetor}
+        >
           <SelectTrigger className="w-full">
             <SelectValue placeholder="Todos os setores" />
           </SelectTrigger>

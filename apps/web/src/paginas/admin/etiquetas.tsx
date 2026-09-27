@@ -28,6 +28,13 @@ export function PaginaEtiquetas(): ReactNode {
   const leitos = consultaLeitos.data ?? [];
   const colaboradoras = consultaColaboradoras.data ?? [];
 
+  // Mapa id -> rótulo para o Base UI resolver o texto do Select.Value
+  // (sem items ele exibe o valor cru, ex.: o UUID do registro).
+  const itensSetor: Record<string, string> = {
+    '': 'Todos os setores',
+    ...Object.fromEntries(setores.map((s) => [s.id, s.nome])),
+  };
+
   const selecionadasLista = colaboradoras.filter((c) => selecionadas[c.id] && c.ativo);
 
   async function gerarEtiquetas(titulo: string, lista: Leito[]): Promise<void> {
@@ -75,7 +82,11 @@ export function PaginaEtiquetas(): ReactNode {
         <CardContent className="flex flex-col gap-4">
           <div className="max-w-xs">
             <Label>Escopo</Label>
-            <Select value={setor ?? ''} onValueChange={(v) => setSetor(v === '' ? null : v)}>
+            <Select
+              value={setor ?? ''}
+              onValueChange={(v) => setSetor(v === '' ? null : v)}
+              items={itensSetor}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Todos os setores" />
               </SelectTrigger>
@@ -95,7 +106,10 @@ export function PaginaEtiquetas(): ReactNode {
           <div className="flex flex-wrap gap-2">
             <Button
               disabled={gerando || leitos.length === 0 || setor === null}
-              onClick={() => setor && void gerarEtiquetas(setores.find((s) => s.id === setor)?.nome ?? 'setor', leitos)}
+              onClick={() =>
+                setor &&
+                void gerarEtiquetas(setores.find((s) => s.id === setor)?.nome ?? 'setor', leitos)
+              }
             >
               Gerar PDF do setor
             </Button>

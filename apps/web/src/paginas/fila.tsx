@@ -33,8 +33,7 @@ function BadgeReserva({ item }: { item: ItemFila }): ReactNode {
   if (!item.reserva_id) return <Badge variant="outline">Sem reserva</Badge>;
   return (
     <span className="text-sm">
-      {item.nome_paciente} ({item.atendimento})
-      {item.isolamento ? ` · ${item.isolamento}` : ''}
+      {item.nome_paciente} ({item.atendimento}){item.isolamento ? ` · ${item.isolamento}` : ''}
     </span>
   );
 }
@@ -99,7 +98,11 @@ function DialogoCorrecao({
           {execucao.etapa === 'LIMPEZA' && (
             <div className="flex flex-col gap-2">
               <Label>Tipo de limpeza</Label>
-              <Select value={tipoLimpeza} onValueChange={(v) => setTipoLimpeza(v ?? null)}>
+              <Select
+                value={tipoLimpeza}
+                onValueChange={(v) => setTipoLimpeza(v ?? null)}
+                items={TIPOS_LIMPEZA}
+              >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Selecione o tipo" />
                 </SelectTrigger>
@@ -166,9 +169,7 @@ export function PaginaFila(): ReactNode {
           <BadgeReserva item={item} />
         </div>
         <div className="ml-auto flex items-center gap-2">
-          {item.prioridade !== null && (
-            <Badge variant="outline">{`P${item.prioridade}`}</Badge>
-          )}
+          {item.prioridade !== null && <Badge variant="outline">{`P${item.prioridade}`}</Badge>}
           {item.tipo_leito && <Badge variant="secondary">{item.tipo_leito}</Badge>}
         </div>
       </div>
@@ -188,14 +189,17 @@ export function PaginaFila(): ReactNode {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">
-              A limpar <span className="text-sm font-normal text-muted-foreground">({aLimpar.length})</span>
+              A limpar{' '}
+              <span className="text-sm font-normal text-muted-foreground">({aLimpar.length})</span>
             </CardTitle>
             <CardDescription>Leitos Sujos — carrinho de higienização (RF33)</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {aLimpar.map((item) => linhaFila(item))}
             {aLimpar.length === 0 && (
-              <p className="py-2 text-center text-sm text-muted-foreground">Nenhum leito Sujo na fila.</p>
+              <p className="py-2 text-center text-sm text-muted-foreground">
+                Nenhum leito Sujo na fila.
+              </p>
             )}
           </CardContent>
         </Card>
@@ -203,14 +207,17 @@ export function PaginaFila(): ReactNode {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">
-              A vestir <span className="text-sm font-normal text-muted-foreground">({aVestir.length})</span>
+              A vestir{' '}
+              <span className="text-sm font-normal text-muted-foreground">({aVestir.length})</span>
             </CardTitle>
             <CardDescription>Leitos Limpos — camareira (RF35)</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {aVestir.map((item) => linhaFila(item))}
             {aVestir.length === 0 && (
-              <p className="py-2 text-center text-sm text-muted-foreground">Nenhum leito Limpo na fila.</p>
+              <p className="py-2 text-center text-sm text-muted-foreground">
+                Nenhum leito Limpo na fila.
+              </p>
             )}
           </CardContent>
         </Card>
@@ -218,13 +225,17 @@ export function PaginaFila(): ReactNode {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">
-              Em andamento <span className="text-sm font-normal text-muted-foreground">({abertas.length})</span>
+              Em andamento{' '}
+              <span className="text-sm font-normal text-muted-foreground">({abertas.length})</span>
             </CardTitle>
             <CardDescription>Etapas abertas de limpeza e vestir</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {abertas.map((exec) => (
-              <div key={exec.id} className="flex flex-wrap items-center gap-2 rounded-md border p-3">
+              <div
+                key={exec.id}
+                className="flex flex-wrap items-center gap-2 rounded-md border p-3"
+              >
                 <div className="min-w-0">
                   <p className="font-medium">
                     {exec.leito}
@@ -239,7 +250,9 @@ export function PaginaFila(): ReactNode {
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {exec.colaboradora ?? exec.inicio_por_nome ?? '—'}
-                    {exec.reserva_id ? ` · ${exec.nome_paciente} (${exec.atendimento})` : ' · sem demanda'}
+                    {exec.reserva_id
+                      ? ` · ${exec.nome_paciente} (${exec.atendimento})`
+                      : ' · sem demanda'}
                     {' · iniciada há '}
                     {formatarDecorrido(exec.inicio_em, agora)}
                   </p>
@@ -256,7 +269,9 @@ export function PaginaFila(): ReactNode {
               </div>
             ))}
             {abertas.length === 0 && (
-              <p className="py-2 text-center text-sm text-muted-foreground">Nenhuma etapa em andamento.</p>
+              <p className="py-2 text-center text-sm text-muted-foreground">
+                Nenhuma etapa em andamento.
+              </p>
             )}
           </CardContent>
         </Card>

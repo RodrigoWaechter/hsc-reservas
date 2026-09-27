@@ -30,12 +30,9 @@ import {
 import { useHistoricoAdmin, useReserva, useReservas } from '@/lib/dados';
 import { formatarDataHora, formatarDecorrido } from '@/lib/decorrido';
 import { construirLinhaDoTempo } from '@/lib/logica-historico';
+import { ROTULOS_FILTRO_PERIODO } from '@/lib/logica-reservas';
 import { useTick } from '@/lib/tique';
-import {
-  ESTADOS_RESERVA,
-  ROTULOS_ACAO_ADMIN,
-  type Reserva,
-} from '@/lib/tipos';
+import { ESTADOS_RESERVA, ROTULOS_ACAO_ADMIN, type Reserva } from '@/lib/tipos';
 
 type Aba = 'reservas' | 'admin';
 
@@ -84,7 +81,8 @@ function DialogoLinhaDoTempo({
             Linha do tempo — {reserva.nome_paciente} ({reserva.atendimento})
           </DialogTitle>
           <DialogDescription>
-            {ESTADOS_RESERVA[reserva.estado]} · leito {reserva.leito ?? '—'} · {reserva.setor_origem}
+            {ESTADOS_RESERVA[reserva.estado]} · leito {reserva.leito ?? '—'} ·{' '}
+            {reserva.setor_origem}
           </DialogDescription>
         </DialogHeader>
         <ol className="flex flex-col gap-3 pb-2">
@@ -96,7 +94,9 @@ function DialogoLinhaDoTempo({
               </div>
               <div className="pb-1">
                 <p className="text-sm font-medium">{evento.titulo}</p>
-                {evento.detalhe && <p className="text-sm text-muted-foreground">{evento.detalhe}</p>}
+                {evento.detalhe && (
+                  <p className="text-sm text-muted-foreground">{evento.detalhe}</p>
+                )}
                 <p className="text-xs text-muted-foreground">{formatarDataHora(evento.em)}</p>
               </div>
             </li>
@@ -155,7 +155,11 @@ function TabelaReservasEncerradas(): ReactNode {
           </div>
         </div>
         <div className="w-48">
-          <Select value={periodo} onValueChange={(v) => setPeriodo((v ?? '30DIAS') as typeof periodo)}>
+          <Select
+            value={periodo}
+            onValueChange={(v) => setPeriodo((v ?? '30DIAS') as typeof periodo)}
+            items={ROTULOS_FILTRO_PERIODO}
+          >
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -282,10 +286,18 @@ export function PaginaHistorico(): ReactNode {
       </div>
 
       <div className="mb-4 flex gap-2">
-        <Button variant={aba === 'reservas' ? 'default' : 'outline'} size="sm" onClick={() => setAba('reservas')}>
+        <Button
+          variant={aba === 'reservas' ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setAba('reservas')}
+        >
           Reservas encerradas
         </Button>
-        <Button variant={aba === 'admin' ? 'default' : 'outline'} size="sm" onClick={() => setAba('admin')}>
+        <Button
+          variant={aba === 'admin' ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setAba('admin')}
+        >
           Ações administrativas
         </Button>
       </div>

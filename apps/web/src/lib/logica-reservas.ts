@@ -88,7 +88,8 @@ export function agruparPainel(reservas: Reserva[], agora = new Date()): GrupoPai
   ];
 }
 
-const ROTULOS_ESTADO: Record<FiltroEstado, string> = {
+// Rótulos usados pelo Select.Value do Base UI (sem items ele exibe o valor cru).
+export const ROTULOS_FILTRO_ESTADO: Record<FiltroEstado, string> = {
   TODAS: 'Todas',
   SEM_LEITO: 'Sem leito',
   LEITO_DEFINIDO: 'Leito definido',
@@ -96,8 +97,15 @@ const ROTULOS_ESTADO: Record<FiltroEstado, string> = {
   CANCELADA: 'Canceladas',
 };
 
+export const ROTULOS_FILTRO_PERIODO: Record<FiltroPeriodo, string> = {
+  HOJE: 'Hoje',
+  '7DIAS': 'Últimos 7 dias',
+  '30DIAS': 'Últimos 30 dias',
+  TUDO: 'Todo o período',
+};
+
 export function rotuloFiltroEstado(estado: FiltroEstado): string {
-  return ROTULOS_ESTADO[estado];
+  return ROTULOS_FILTRO_ESTADO[estado];
 }
 
 export function filtrarReservas(

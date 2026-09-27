@@ -32,12 +32,7 @@ import { useAlertasReserva } from '@/lib/alertas';
 import { formatarDecorrido } from '@/lib/decorrido';
 import { agruparPainel, type GrupoPainel } from '@/lib/logica-reservas';
 import { useTick } from '@/lib/tique';
-import {
-  ESTADOS_LEITO,
-  ROTULO_PRIORIDADE,
-  type Leito,
-  type Reserva,
-} from '@/lib/tipos';
+import { ESTADOS_LEITO, ROTULO_PRIORIDADE, type Leito, type Reserva } from '@/lib/tipos';
 
 function DialogoLeito({
   reserva,
@@ -70,7 +65,9 @@ function DialogoLeito({
           l.identificacao.toLowerCase().includes(termo) ||
           l.setor.toLowerCase().includes(termo),
       )
-      .sort((a, b) => a.setor.localeCompare(b.setor) || a.identificacao.localeCompare(b.identificacao))
+      .sort(
+        (a, b) => a.setor.localeCompare(b.setor) || a.identificacao.localeCompare(b.identificacao),
+      )
       .slice(0, 60);
   }, [leitos, busca, reserva.id]);
 
@@ -187,10 +184,11 @@ function DialogoLeito({
           </div>
 
           {leitoSelecionado &&
-            (leitoSelecionado.estado === 'EM_LIMPEZA' || leitoSelecionado.estado === 'EM_ARRUMACAO' ? (
+            (leitoSelecionado.estado === 'EM_LIMPEZA' ||
+            leitoSelecionado.estado === 'EM_ARRUMACAO' ? (
               <p className="rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground">
-                Leito em {ESTADOS_LEITO[leitoSelecionado.estado].toLowerCase()} — a reserva acompanha o
-                andamento da execução (RN06), sem confirmação de estado.
+                Leito em {ESTADOS_LEITO[leitoSelecionado.estado].toLowerCase()} — a reserva
+                acompanha o andamento da execução (RN06), sem confirmação de estado.
               </p>
             ) : (
               <div className="flex flex-col gap-2">
@@ -198,6 +196,7 @@ function DialogoLeito({
                 <Select
                   value={estadoConfirmado}
                   onValueChange={(v) => setEstadoConfirmado(v ?? null)}
+                  items={{ SUJO: 'Sujo', LIMPO: 'Limpo', PRONTO: 'Pronto' }}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Confirme o estado do leito" />
@@ -263,6 +262,7 @@ function ControlePrioridade({ reserva }: { reserva: Reserva }): ReactNode {
     <Select
       value={reserva.prioridade === null ? 'nula' : String(reserva.prioridade)}
       onValueChange={(v) => definir.mutate(v === 'nula' ? null : Number(v))}
+      items={{ nula: 'A triar', '1': 'Prioridade 1', '2': 'Prioridade 2', '3': 'Prioridade 3' }}
       disabled={definir.isPending}
     >
       <SelectTrigger className="h-8 w-32 text-xs" aria-label="Prioridade">
@@ -404,14 +404,19 @@ function LinhaReserva({
         )}
         {reserva.estado === 'ATENDIDA' && (
           <Badge variant="default">
-            Atendida {reserva.atendida_em ? `há ${formatarDecorrido(reserva.atendida_em, agora)}` : ''}
+            Atendida{' '}
+            {reserva.atendida_em ? `há ${formatarDecorrido(reserva.atendida_em, agora)}` : ''}
           </Badge>
         )}
         {reserva.estado === 'CANCELADA' && (
-          <Badge variant="outline">Cancelada{reserva.motivo_cancelamento ? ` — ${reserva.motivo_cancelamento}` : ''}</Badge>
+          <Badge variant="outline">
+            Cancelada{reserva.motivo_cancelamento ? ` — ${reserva.motivo_cancelamento}` : ''}
+          </Badge>
         )}
         {reserva.prioridade !== null && (
-          <Badge variant="outline">{ROTULO_PRIORIDADE[reserva.prioridade] ?? `P${reserva.prioridade}`}</Badge>
+          <Badge variant="outline">
+            {ROTULO_PRIORIDADE[reserva.prioridade] ?? `P${reserva.prioridade}`}
+          </Badge>
         )}
 
         {aberta && (
@@ -459,8 +464,13 @@ function SecaoGrupo({
   return (
     <Card className={grupo.destaque ? 'border-amber-500 dark:border-amber-500' : undefined}>
       <CardHeader className="pb-3">
-        <CardTitle className={`text-base ${grupo.destaque ? 'text-amber-700 dark:text-amber-400' : ''}`}>
-          {grupo.titulo} <span className="text-sm font-normal text-muted-foreground">({grupo.reservas.length})</span>
+        <CardTitle
+          className={`text-base ${grupo.destaque ? 'text-amber-700 dark:text-amber-400' : ''}`}
+        >
+          {grupo.titulo}{' '}
+          <span className="text-sm font-normal text-muted-foreground">
+            ({grupo.reservas.length})
+          </span>
         </CardTitle>
         {grupo.descricao && <CardDescription>{grupo.descricao}</CardDescription>}
       </CardHeader>
@@ -493,7 +503,10 @@ export function PaginaPainel(): ReactNode {
   useTick(30000);
 
   const [formulario, setFormulario] = useState<Reserva | 'novo' | null>(null);
-  const [dialogoLeito, setDialogoLeito] = useState<{ reserva: Reserva; modo: 'associar' | 'trocar' } | null>(null);
+  const [dialogoLeito, setDialogoLeito] = useState<{
+    reserva: Reserva;
+    modo: 'associar' | 'trocar';
+  } | null>(null);
   const [cancelando, setCancelando] = useState<Reserva | null>(null);
 
   const reservas = consultaReservas.data ?? [];
@@ -561,7 +574,9 @@ export function PaginaPainel(): ReactNode {
         />
       )}
 
-      {cancelando && <DialogoCancelamento reserva={cancelando} aoFechar={() => setCancelando(null)} />}
+      {cancelando && (
+        <DialogoCancelamento reserva={cancelando} aoFechar={() => setCancelando(null)} />
+      )}
     </div>
   );
 }

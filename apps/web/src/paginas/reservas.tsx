@@ -25,7 +25,14 @@ import { useLeitos, useReservas, useSetores } from '@/lib/dados';
 import { FormularioReserva } from '@/componentes/formulario-reserva';
 import { useAlertasReserva } from '@/lib/alertas';
 import { formatarDecorrido } from '@/lib/decorrido';
-import { filtrarReservas, rotuloFiltroEstado, type FiltroEstado, type FiltroPeriodo } from '@/lib/logica-reservas';
+import {
+  filtrarReservas,
+  ROTULOS_FILTRO_ESTADO,
+  ROTULOS_FILTRO_PERIODO,
+  rotuloFiltroEstado,
+  type FiltroEstado,
+  type FiltroPeriodo,
+} from '@/lib/logica-reservas';
 import { useTick } from '@/lib/tique';
 import { ESTADOS_RESERVA, type Reserva } from '@/lib/tipos';
 import { BadgeEstadoLeito } from '@/components/estado-leito';
@@ -82,8 +89,8 @@ export function PaginaReservas(): ReactNode {
 
   const visiveis = filtrarReservas(todas, estado, periodo, agora);
 
-  const meusSetores = (consultaSetores.data ?? []).filter((s) =>
-    usuario?.setores.includes(s.id) ?? false,
+  const meusSetores = (consultaSetores.data ?? []).filter(
+    (s) => usuario?.setores.includes(s.id) ?? false,
   );
 
   function reconhecer(reservaId: string): void {
@@ -145,18 +152,19 @@ export function PaginaReservas(): ReactNode {
           <Select
             value={estado}
             onValueChange={(v) => setEstado((v ?? 'TODAS') as FiltroEstado)}
+            items={ROTULOS_FILTRO_ESTADO}
           >
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(['TODAS', 'SEM_LEITO', 'LEITO_DEFINIDO', 'ATENDIDA', 'CANCELADA'] as FiltroEstado[]).map(
-                (e) => (
-                  <SelectItem key={e} value={e}>
-                    {rotuloFiltroEstado(e)}
-                  </SelectItem>
-                ),
-              )}
+              {(
+                ['TODAS', 'SEM_LEITO', 'LEITO_DEFINIDO', 'ATENDIDA', 'CANCELADA'] as FiltroEstado[]
+              ).map((e) => (
+                <SelectItem key={e} value={e}>
+                  {rotuloFiltroEstado(e)}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -165,6 +173,7 @@ export function PaginaReservas(): ReactNode {
           <Select
             value={periodo}
             onValueChange={(v) => setPeriodo((v ?? 'TUDO') as FiltroPeriodo)}
+            items={ROTULOS_FILTRO_PERIODO}
           >
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -197,11 +206,7 @@ export function PaginaReservas(): ReactNode {
             </TableHeader>
             <TableBody>
               {visiveis.map((r) => (
-                <TableRow
-                  key={r.id}
-                  className="cursor-pointer"
-                  onClick={() => editar(r)}
-                >
+                <TableRow key={r.id} className="cursor-pointer" onClick={() => editar(r)}>
                   <TableCell>
                     <p className="font-medium">{r.nome_paciente}</p>
                     <p className="text-xs text-muted-foreground">
@@ -215,7 +220,11 @@ export function PaginaReservas(): ReactNode {
                   <TableCell>
                     <Badge
                       variant={
-                        r.estado === 'CANCELADA' ? 'outline' : r.estado === 'ATENDIDA' ? 'default' : 'secondary'
+                        r.estado === 'CANCELADA'
+                          ? 'outline'
+                          : r.estado === 'ATENDIDA'
+                            ? 'default'
+                            : 'secondary'
                       }
                     >
                       {ESTADOS_RESERVA[r.estado] ?? r.estado}

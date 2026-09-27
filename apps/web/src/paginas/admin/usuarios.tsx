@@ -71,7 +71,10 @@ function FormularioUsuario({
         ativo,
       };
       if (usuario) {
-        return apiFetch(`/usuarios/${usuario.id}`, { method: 'PATCH', body: JSON.stringify(corpo) });
+        return apiFetch(`/usuarios/${usuario.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(corpo),
+        });
       }
       return apiFetch<{ senhaProvisoria: string }>('/usuarios', {
         method: 'POST',
@@ -115,7 +118,12 @@ function FormularioUsuario({
         <form onSubmit={enviar} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="usuario-nome">Nome</Label>
-            <Input id="usuario-nome" required value={nome} onChange={(e) => setNome(e.target.value)} />
+            <Input
+              id="usuario-nome"
+              required
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+            />
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="usuario-email">E-mail</Label>
@@ -129,7 +137,11 @@ function FormularioUsuario({
           </div>
           <div className="flex flex-col gap-2">
             <Label>Perfil</Label>
-            <Select value={perfil} onValueChange={(v) => setPerfil(v ?? 'SETOR')}>
+            <Select
+              value={perfil}
+              onValueChange={(v) => setPerfil(v ?? 'SETOR')}
+              items={Object.fromEntries(PERFIS.map((p) => [p.valor, p.rotulo]))}
+            >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -188,13 +200,7 @@ function FormularioUsuario({
   );
 }
 
-function DialogoSenha({
-  senha,
-  aoFechar,
-}: {
-  senha: string;
-  aoFechar: () => void;
-}): ReactNode {
+function DialogoSenha({ senha, aoFechar }: { senha: string; aoFechar: () => void }): ReactNode {
   return (
     <Dialog open onOpenChange={(v) => !v && aoFechar()}>
       <DialogContent className="max-w-sm">
