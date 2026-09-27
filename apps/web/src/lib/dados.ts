@@ -11,8 +11,10 @@ import type {
   Colaboradora,
   Usuario,
   Reserva,
+  ReservaDetalhe,
   ItemFila,
   ExecucaoAberta,
+  HistoricoAdmin,
 } from './tipos';
 
 export type {
@@ -23,8 +25,10 @@ export type {
   Colaboradora,
   Usuario,
   Reserva,
+  ReservaDetalhe,
   ItemFila,
   ExecucaoAberta,
+  HistoricoAdmin,
 };
 
 export const chaves = {
@@ -37,13 +41,14 @@ export const chaves = {
   reservas: ['reservas'] as const,
   fila: ['fila'] as const,
   execucoes: ['execucoes'] as const,
+  historicoAdmin: ['historico-admin'] as const,
 };
 
 const CHAVE_POR_TABELA: Record<string, readonly (readonly string[])[]> = {
   setor: [['setores'], ['leitos']],
   leito: [['leitos'], ['leitos-qr'], ['reservas'], ['fila']],
-  usuario: [['usuarios']],
-  colaborador: [['colaboradoras']],
+  usuario: [['usuarios'], ['historico-admin']],
+  colaborador: [['colaboradoras'], ['historico-admin']],
   tipo_leito: [['tipos-leito']],
   convenio: [['convenios']],
   reserva: [['leitos'], ['reservas'], ['fila']],
@@ -69,13 +74,18 @@ export function useInvalidacaoTempoReal(): void {
   }, [client]);
 }
 
-function useDados<T>(caminho: string, chave: readonly unknown[]): UseQueryResult<T[]> {
+function useDados<T>(
+  caminho: string,
+  chave: readonly unknown[],
+  opcoes?: { refetchInterval?: number },
+): UseQueryResult<T[]> {
   return useQuery<T[]>({
     queryKey: chave,
     queryFn: async () => {
       const dados = await apiFetch<T[]>(caminho);
       return Array.isArray(dados) ? dados : (dados as T[]);
     },
+    refetchInterval: opcoes?.refetchInterval,
   });
 }
 
@@ -91,11 +101,15 @@ export function useConvenios(): UseQueryResult<Convenio[]> {
   return useDados('/convenios', chaves.convenios);
 }
 
-export function useLeitos(setorId?: string): UseQueryResult<Leito[]> {
+export function useLeitos(
+  setorId?: string,
+  opcoes?: { refetchInterval?: number },
+): UseQueryResult<Leito[]> {
   const chave = chaves.leitos(setorId);
   return useQuery<Leito[]>({
     queryKey: chave,
     queryFn: () => apiFetch<Leito[]>(`/leitos${setorId ? `?setorId=${setorId}` : ''}`),
+    refetchInterval: opcoes?.refetchInterval,
   });
 }
 
@@ -114,8 +128,19 @@ export function useColaboradoras(): UseQueryResult<Colaboradora[]> {
   return useDados('/colaboradoras', chaves.colaboradoras);
 }
 
-export function useReservas(): UseQueryResult<Reserva[]> {
-  return useDados('/reservas', chaves.reservas);
+export function useReservas(opcoes?: { refetchInterval?: number }): UseQueryResult<Reserva[]> {
+  return useDados('/reservas', chaves.reservas, opcoes);
+}
+
+export function useReserva(id: string): UseQueryResult<ReservaDetalhe> {
+  return useQuery<ReservaDetalhe>({
+    queryKey: ['reserva', id],
+    queryFn: () => apiFetch<ReservaDetalhe>(`/reservas/${id}`),
+  });
+}
+
+export function useHistoricoAdmin(): UseQueryResult<HistoricoAdmin[]> {
+  return useDados('/historico/admin', chaves.historicoAdmin, { refetchInterval: 60000 });
 }
 
 export function useFila(): UseQueryResult<ItemFila[]> {

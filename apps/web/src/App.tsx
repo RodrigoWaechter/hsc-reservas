@@ -8,6 +8,9 @@ import { PaginaLogin } from '@/paginas/login';
 import { PaginaTrocarSenha } from '@/paginas/trocar-senha';
 import { PaginaInicio } from '@/paginas/inicio';
 import { PaginaPainel } from '@/paginas/painel';
+import { PaginaConsultas } from '@/paginas/consultas';
+import { PaginaHistorico } from '@/paginas/historico';
+import { PaginaTV } from '@/paginas/tv';
 import { PaginaReservas } from '@/paginas/reservas';
 import { PaginaFila } from '@/paginas/fila';
 import { PaginaVestir } from '@/paginas/vestir';
@@ -18,7 +21,6 @@ import { PaginaUsuarios } from '@/paginas/admin/usuarios';
 import { PaginaColaboradoras } from '@/paginas/admin/colaboradoras';
 import { PaginaListas } from '@/paginas/admin/listas';
 import { PaginaEtiquetas } from '@/paginas/admin/etiquetas';
-import { PaginaEmBreve } from '@/paginas/em-breve';
 
 function Carregando(): ReactNode {
   return (
@@ -51,11 +53,13 @@ export function App() {
         <Route path="/login" element={<PaginaLogin />} />
         <Route path="/trocar-senha" element={<PaginaTrocarSenha />} />
         <Route element={<ExigirSessao />}>
+          <Route path="/tv" element={<PaginaTV />} />
           <Route element={<Layout />}>
             <Route path="/" element={<PaginaInicio />} />
             <Route element={<ExigirPerfil perfis={['ADMIN', 'NIR']} />}>
               <Route path="/painel" element={<PaginaPainel />} />
-              <Route path="/consultas" element={<PaginaEmBreve marco="M6" titulo="Consulta de leitos" />} />
+              <Route path="/consultas" element={<PaginaConsultas />} />
+              <Route path="/historico" element={<PaginaHistorico />} />
             </Route>
             <Route element={<ExigirPerfil perfis={['SETOR']} />}>
               <Route path="/reservas" element={<PaginaReservas />} />

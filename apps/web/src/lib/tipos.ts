@@ -172,3 +172,57 @@ export interface ResultadoExecucao {
   pedir_confirmacao?: boolean;
   mensagem?: string;
 }
+
+export interface HistoricoReserva {
+  id: string;
+  acao: string;
+  estado_anterior: string | null;
+  estado_novo: string | null;
+  dados_alterados: Record<string, unknown> | null;
+  motivo: string | null;
+  usuario_id: string | null;
+  colaborador_id: string | null;
+  ocorrido_em: string;
+}
+
+export interface ExecucaoReserva {
+  id: string;
+  etapa: 'LIMPEZA' | 'VESTIR';
+  tipo_limpeza: string | null;
+  inicio_em: string | null;
+  fim_em: string | null;
+  entrada_manual: boolean;
+  leito: string;
+  inicio_por_nome: string | null;
+  fim_por_nome: string | null;
+  colaboradora: string | null;
+}
+
+export interface ReservaDetalhe {
+  reserva: Reserva;
+  execucoes: ExecucaoReserva[];
+  historico: HistoricoReserva[];
+}
+
+export interface HistoricoAdmin {
+  id: string;
+  acao: string;
+  entidade_id: string;
+  dados_alterados: Record<string, unknown> | null;
+  motivo: string | null;
+  ocorrido_em: string;
+  usuario: string | null;
+  colaboradora: string | null;
+}
+
+export const ROTULOS_ACAO_ADMIN: Record<string, string> = {
+  SETOR_SALVO: 'Setor salvo',
+  USUARIO_SALVO: 'Usuário salvo',
+  SENHA_REDEFINIDA: 'Senha redefinida (RF03)',
+  SENHA_ALTERADA: 'Senha alterada (RF04)',
+  COLABORADORA_SALVA: 'Colaboradora salva',
+  TIPO_LEITO_SALVO: 'Tipo de leito salvo',
+  CONVENIO_SALVO: 'Convênio salvo',
+  LEITO_SALVO: 'Leito salvo',
+  QR_REEMITIDO: 'QR reemitido (RF12)',
+};

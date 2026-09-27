@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { BedDouble, Building2, ClipboardList, IdCard, LayoutGrid, ListChecks, LogOut, Menu, MonitorPlay, QrCode, Settings2, UserCog, X } from 'lucide-react';
+import { BedDouble, Building2, ClipboardList, History, IdCard, LayoutGrid, ListChecks, LogOut, Menu, MonitorPlay, QrCode, Settings2, UserCog, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth';
@@ -20,6 +20,8 @@ type PerfilLista = 'ADMIN' | 'NIR' | 'SETOR' | 'CAMAREIRA' | 'HIGIENIZACAO';
 const ITENS: ItemNavegacao[] = [
   { para: '/', rotulo: 'Início', icone: LayoutGrid, perfis: ['ADMIN', 'NIR', 'SETOR', 'CAMAREIRA', 'HIGIENIZACAO'] },
   { para: '/painel', rotulo: 'Painel de reservas', icone: ClipboardList, perfis: ['NIR', 'ADMIN'] },
+  { para: '/consultas', rotulo: 'Consulta de leitos', icone: BedDouble, perfis: ['NIR', 'ADMIN'] },
+  { para: '/historico', rotulo: 'Histórico', icone: History, perfis: ['NIR', 'ADMIN'] },
   { para: '/fila', rotulo: 'Fila de trabalho', icone: ListChecks, perfis: ['NIR', 'ADMIN'] },
   { para: '/reservas', rotulo: 'Minhas reservas', icone: ClipboardList, perfis: ['SETOR'] },
   { para: '/vestir', rotulo: 'Vestir leito', icone: BedDouble, perfis: ['CAMAREIRA'] },

@@ -30,8 +30,20 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
       {
         para: '/consultas',
         titulo: 'Consulta de leitos',
-        descricao: 'Estado dos leitos por setor e histórico (M6)',
+        descricao: 'Estado dos leitos por setor e ajuste manual (RF28/RF29)',
         icone: BedDouble,
+      },
+      {
+        para: '/historico',
+        titulo: 'Histórico',
+        descricao: 'Reservas encerradas, linha do tempo e ações (RF30/RF42)',
+        icone: ClipboardList,
+      },
+      {
+        para: '/tv',
+        titulo: 'Modo TV',
+        descricao: 'Painel em tela cheia para exibição (RF21)',
+        icone: MonitorPlay,
       },
     ],
   },

@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Plus } from 'lucide-react';
+import { Plus, MonitorPlay } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -482,6 +483,7 @@ function SecaoGrupo({
 }
 
 export function PaginaPainel(): ReactNode {
+  const navegar = useNavigate();
   const consultaReservas = useReservas();
   const consultaLeitos = useLeitos();
   const consultaSetores = useSetores();
@@ -510,6 +512,10 @@ export function PaginaPainel(): ReactNode {
             Triagem, prioridade e associação de leitos (RF20–RF26), com avisos em tempo real (RF31).
           </p>
         </div>
+        <Button variant="outline" onClick={() => navegar('/tv')}>
+          <MonitorPlay className="size-4" />
+          Modo TV
+        </Button>
         <Button onClick={() => setFormulario('novo')}>
           <Plus className="size-4" />
           Nova reserva
