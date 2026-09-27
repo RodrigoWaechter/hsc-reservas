@@ -1,0 +1,112 @@
+# Deploy no servidor do hospital (M8).
+#
+# 1. Copie docker/.env.example para docker/.env e preencha os segredos.
+# 2. Subir:   docker compose -f docker/docker-compose.yml up -d --build
+# 3. Parar:   docker compose -f docker/docker-compose.yml down
+# 4. Logs:    docker compose -f docker/docker-compose.yml logs -f api
+#
+# O dev local NAO usa este compose (continua com o Postgres instalado,
+# ver README). O banco de producao inicia vazio: o servico "preparo"
+# aplica migracoes + funcoes SQL e cria o admin inicial (ADMIN_SENHA).
+name: hsc
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hsc_reservas
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no docker/.env}
+      HSC_OWNER_PASSWORD: ${HSC_OWNER_PASSWORD:?defina HSC_OWNER_PASSWORD no docker/.env}
+      HSC_APP_PASSWORD: ${HSC_APP_PASSWORD:?defina HSC_APP_PASSWORD no docker/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/10-hsc.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hsc_reservas"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  preparo:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    restart: "no"
+    command:
+      [
+        "sh",
+        "-c",
+        "node db/scripts/implantar-db.cjs && node db/scripts/criar-admin.cjs",
+      ]
+    environment:
+      DATABASE_URL_OWNER: postgres://hsc_owner:${HSC_OWNER_PASSWORD}@postgres:5432/hsc_reservas
+      ADMIN_NOME: ${ADMIN_NOME:-Administrador HSC}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@hsc.local}
+      ADMIN_SENHA: ${ADMIN_SENHA:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    restart: unless-stopped
+    environment:
+      PORT: 3100
+      HOST: 0.0.0.0
+      DATABASE_URL_APP: postgres://hsc_app:${HSC_APP_PASSWORD}@postgres:5432/hsc_reservas
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no docker/.env}
+      CORS_ORIGIN: ${CORS_ORIGIN:?defina CORS_ORIGIN no docker/.env}
+    ports:
+      # Acesso direto apenas pela maquina local, para diagnostico/teste de
+      # carga; na producao o trafego vai pelo nginx (servico web).
+      - "127.0.0.1:3101:3100"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -q -O /dev/null http://127.0.0.1:3100/health || exit 1",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      preparo:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    entrypoint: ["sh", "/scripts/backup.sh"]
+    environment:
+      PGPASSWORD: ${HSC_OWNER_PASSWORD}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - ./backup.sh:/scripts/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+      preparo:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

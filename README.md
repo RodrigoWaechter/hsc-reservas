@@ -111,12 +111,56 @@ docs          Plano, decisões e checklists
 | `npm run dev:api` / `npm run dev:web` | Individual                          |
 | `npm run db:migrate`                  | Aplica migrações (role `hsc_owner`) |
 | `npm run db:migrate:down`             | Reverte a última migração           |
+| `npm run db:implantar`                | Migrações + funções SQL em banco novo (usado no deploy; sem seeds) |
 | `npm run db:seed`                     | Aplica seeds                        |
 | `npm run db:sync`                     | Reaplica db/functions (desenvolvimento) |
 | `npm test`                            | Recria `hsc_reservas_test`, migra e roda os testes SQL |
 | `npm run db:test:recreate`            | Só recria o banco de teste (sem testes) |
 | `npm run lint` / `npm run format`     | ESLint / Prettier                   |
 | `npm run typecheck`                   | TypeScript em todos os workspaces   |
+
+## Deploy no servidor do hospital (M8)
+
+A produção usa o `docker/docker-compose.yml` com quatro serviços: `postgres`
+(banco em contêiner, volume nomeado), `preparo` (one-shot: migrações + funções
+SQL + admin inicial), `api` e `web` (nginx servindo o PWA e fazendo proxy
+same-origin de `/api` e `/socket.io`). O dev local continua com o Postgres
+instalado — os mesmos esquema e migrações.
+
+1. Copie `docker/.env.example` para `docker/.env` e preencha os segredos
+   (`POSTGRES_PASSWORD`, `HSC_OWNER_PASSWORD`, `HSC_APP_PASSWORD`, `JWT_SECRET`,
+   `CORS_ORIGIN`, `ADMIN_EMAIL`/`ADMIN_SENHA`). Gere segredos com:
+   `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+2. Subir tudo:
+
+   ```
+   docker compose -f docker/docker-compose.yml up -d --build
+   ```
+
+   - Front: `http://<servidor>:${WEB_PORT:-8080}`
+   - API: só no loopback da máquina (`127.0.0.1:3101`), para diagnóstico e
+     teste de carga; o tráfego dos usuários vai pelo nginx (`/api/...`).
+3. O banco de produção inicia vazio (seeds são de teste e **não** rodam no
+   deploy). O admin inicial criado por `ADMIN_SENHA` troca a senha no primeiro
+   login (`trocarSenha: true`).
+4. Backup agendado: o serviço `backup` roda `pg_dump -Fc` a cada
+   `BACKUP_INTERVAL_SECONDS` (padrão 1x/dia) e guarda os últimos `BACKUP_KEEP`
+   (padrão 14) em `docker/backups/`. Recomenda-se copiar essa pasta para
+   mídia externa com a mesma periodicidade.
+5. Plano de contingência (RNF11): `docs/plano-contingencia.md` — restart,
+   queda do banco, troca de servidor, restauração testada e processo manual
+   de fallback.
+
+### Backup e restore (comandos)
+
+```sh
+# Restore em banco temporário para conferência
+docker compose -f docker/docker-compose.yml exec postgres \
+  psql -U hsc_owner -d postgres -c "CREATE DATABASE hsc_reservas_restaurada"
+docker compose -f docker/docker-compose.yml exec postgres \
+  pg_restore -U hsc_owner -d hsc_reservas_restaurada --role=hsc_owner \
+  /backups/hsc_reservas-AAAAMMDD-HHMMSS.dump
+```
 
 ## Papéis do banco
 

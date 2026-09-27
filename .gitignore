@@ -16,6 +16,9 @@ Thumbs.db
 playwright-report/
 test-results/
 
+# Dumps de backup gerados pelo compose do M8
+docker/backups/
+
 # Documentos do hospital (Word/Excel/PDF) ficam fora do repositorio por seguranca
 *.docx
 *.xlsx

@@ -1,0 +1,28 @@
+# Contexto de build do Docker (M8): mantenha pequeno e sem segredos.
+node_modules
+**/node_modules
+.git
+.certs
+dist
+**/dist
+backups
+docker/backups
+
+# Arquivos locais e segredos nunca entram na imagem
+.env
+docker/.env
+.env.*
+docker/.env.*
+
+# Relatorios e artefatos de teste
+e2e/playwright-report
+e2e/test-results
+
+# Documentos e binarios da raiz (nao sao parte do build)
+docs
+*.docx
+*.xlsx
+*.pdf
+*.jpeg
+*.jpg
+*.png

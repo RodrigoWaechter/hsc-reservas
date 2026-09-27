@@ -13,7 +13,10 @@ config({ path: path.resolve(__dirname, '../.env') });
 
 const RAIZ = path.resolve(__dirname, '..');
 const PORTA = Number(process.env.CARGA_PORTA ?? 3200);
-const URL_API = `http://localhost:${PORTA}`;
+// CARGA_URL_API aponta para uma API que já está de pé (ex.: compose do M8);
+// nesse modo o script não recria banco nem sobe API própria — quem chama
+// garante o banco migrado, com funções SQL e seeds (nir@hsc.local).
+const URL_API = process.env.CARGA_URL_API ?? `http://localhost:${PORTA}`;
 const SESSOES = Number(process.env.CARGA_SESSOES ?? 30);
 const RODADAS_EVENTO = Number(process.env.CARGA_RODADAS_EVENTO ?? 3);
 const META_EVENTO_MS = 5_000;
@@ -63,30 +66,34 @@ const percentil = (valores, p) => {
 const ms = (n) => `${n.toFixed(0)} ms`;
 
 async function main() {
-  console.log(`[carga] recriando banco de E2E (hsc_reservas_e2e)...`);
-  const preparo = spawnSync('node', ['db/scripts/e2e-db.cjs'], { cwd: RAIZ, stdio: 'inherit' });
-  if (preparo.status !== 0) throw new Error('Falha ao preparar o banco de carga');
-
-  const api = spawn(
-    process.execPath,
-    [path.join(RAIZ, 'node_modules', 'tsx', 'dist', 'cli.mjs'), 'src/server.ts'],
-    {
-      cwd: path.join(RAIZ, 'apps', 'api'),
-      env: {
-        ...process.env,
-        PORT: String(PORTA),
-        DATABASE_URL_APP: urlParaBanco(process.env.DATABASE_URL_APP, 'hsc_reservas_e2e'),
-      },
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-    },
-  );
-  api.stdout.on('data', (d) => process.stdout.write(`[api] ${d}`));
-  api.stderr.on('data', (d) => process.stderr.write(`[api] ${d}`));
-
-  const sockets = [];
+  let api = null;
+  let sockets = [];
   try {
-    await esperarPorta(PORTA);
+    if (process.env.CARGA_URL_API) {
+      console.log(`[carga] usando API externa em ${URL_API} (CARGA_URL_API)...`);
+    } else {
+      console.log(`[carga] recriando banco de E2E (hsc_reservas_e2e)...`);
+      const preparo = spawnSync('node', ['db/scripts/e2e-db.cjs'], { cwd: RAIZ, stdio: 'inherit' });
+      if (preparo.status !== 0) throw new Error('Falha ao preparar o banco de carga');
+
+      api = spawn(
+        process.execPath,
+        [path.join(RAIZ, 'node_modules', 'tsx', 'dist', 'cli.mjs'), 'src/server.ts'],
+        {
+          cwd: path.join(RAIZ, 'apps', 'api'),
+          env: {
+            ...process.env,
+            PORT: String(PORTA),
+            DATABASE_URL_APP: urlParaBanco(process.env.DATABASE_URL_APP, 'hsc_reservas_e2e'),
+          },
+          stdio: ['ignore', 'pipe', 'pipe'],
+          windowsHide: true,
+        },
+      );
+      api.stdout.on('data', (d) => process.stdout.write(`[api] ${d}`));
+      api.stderr.on('data', (d) => process.stderr.write(`[api] ${d}`));
+      await esperarPorta(PORTA);
+    }
 
     const sessao = await jsonFetch('/auth/login', {
       method: 'POST',
@@ -263,7 +270,7 @@ async function main() {
     }
   } finally {
     for (const s of sockets) s.disconnect();
-    api.kill();
+    if (api) api.kill();
   }
 }
 

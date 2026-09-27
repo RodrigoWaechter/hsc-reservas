@@ -21,6 +21,7 @@
     "format:check": "prettier --check .",
     "db:migrate": "node db/scripts/migrate.cjs up",
     "db:migrate:down": "node db/scripts/migrate.cjs down",
+    "db:implantar": "node db/scripts/implantar-db.cjs",
     "db:sync": "node db/scripts/sync.cjs",
     "db:seed": "node db/scripts/seed.cjs",
     "db:test:recreate": "node db/scripts/test-db.cjs",
@@ -36,7 +37,6 @@
     "dotenv": "^16.4.7",
     "eslint": "^9.0.0",
     "eslint-config-prettier": "^10.0.0",
-    "node-pg-migrate": "^7.0.0",
     "prettier": "^3.0.0",
     "typescript-eslint": "^8.0.0",
     "vitest": "^3.0.0"
