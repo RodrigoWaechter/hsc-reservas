@@ -20,7 +20,10 @@ BEGIN
   ELSIF TG_TABLE_NAME = 'leito' THEN
     payload := payload || jsonb_build_object('setor', NEW.setor_id::text);
   ELSIF TG_TABLE_NAME = 'execucao' THEN
-    payload := payload || jsonb_build_object('leito', NEW.leito_id::text);
+    payload := payload || jsonb_build_object(
+      'leito', NEW.leito_id::text,
+      'setor', (SELECT l.setor_id::text FROM app.leito l WHERE l.id = NEW.leito_id)
+    );
   END IF;
 
   PERFORM pg_notify('hsc_realtime', payload::text);
