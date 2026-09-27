@@ -24,10 +24,14 @@
     "db:sync": "node db/scripts/sync.cjs",
     "db:seed": "node db/scripts/seed.cjs",
     "db:test:recreate": "node db/scripts/test-db.cjs",
-    "test": "node db/scripts/test-db.cjs && vitest run"
+    "test": "node db/scripts/test-db.cjs && vitest run",
+    "e2e": "playwright test --config e2e/playwright.config.ts",
+    "e2e:headed": "playwright test --config e2e/playwright.config.ts --headed",
+    "carga": "node scripts/carga.cjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
+    "@playwright/test": "^1.63.0",
     "concurrently": "^9.0.0",
     "dotenv": "^16.4.7",
     "eslint": "^9.0.0",

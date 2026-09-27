@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth';
 import { useInvalidacaoTempoReal } from '@/lib/dados';
+import { FaixaOffline } from '@/componentes/faixa-offline';
 import { PERFIS } from '@/lib/tipos';
 
 interface ItemNavegacao {
@@ -51,6 +52,7 @@ export function Layout(): ReactNode {
   if (usuario.perfil === 'HIGIENIZACAO' && local.pathname === '/carrinho') {
     return (
       <div className="min-h-screen bg-background">
+        <FaixaOffline />
         <header className="flex items-center justify-between border-b bg-card px-4 py-2">
           <p className="text-sm font-semibold">Carrinho de higienização</p>
           <div className="flex items-center gap-2">
@@ -85,7 +87,7 @@ export function Layout(): ReactNode {
       >
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <p className="font-semibold leading-tight">Hospital Santa Casa</p>
+            <p className="font-semibold leading-tight">Hospital Santa Cruz</p>
             <p className="text-xs text-muted-foreground">Gestão de reservas de leito</p>
           </div>
           <Button
@@ -128,6 +130,7 @@ export function Layout(): ReactNode {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
+        <FaixaOffline />
         <header className="flex items-center justify-between gap-4 border-b bg-card px-4 py-3">
           <Button
             variant="ghost"

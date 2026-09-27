@@ -36,6 +36,10 @@ export function configurarAuth(obter: ObterToken, renovar: RenovarSessao, expira
 }
 
 export async function apiFetch<T>(caminho: string, opcoes: RequestInit = {}): Promise<T> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    throw new ErroApi('SEM_CONEXAO', 'Sem conexão com o servidor. Dados não são lidos ou alterados offline (RNF06).', 0);
+  }
+
   const cabecalhos = new Headers(opcoes.headers);
   if (opcoes.body) {
     cabecalhos.set('Content-Type', 'application/json');

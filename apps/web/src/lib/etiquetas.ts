@@ -188,7 +188,7 @@ export async function gerarPdfCrachas(colaboradoras: Colaboradora[]): Promise<Ui
       borderColor: rgb(0.1, 0.1, 0.1),
       borderWidth: 1,
     });
-    pagina.drawText('Hospital Santa Casa', {
+    pagina.drawText('Hospital Santa Cruz', {
       x: x + 20,
       y: y + CRACHA.altura - 40,
       size: 14,

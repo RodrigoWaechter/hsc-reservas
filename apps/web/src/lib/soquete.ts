@@ -1,6 +1,18 @@
 import { io, type Socket } from 'socket.io-client';
 
+export interface Atualizacao {
+  tabela: string;
+  op: 'INSERT' | 'UPDATE' | 'DELETE';
+  id: string;
+  setor?: string;
+  leito?: string;
+}
+
+type OuvinteAtualizacao = (payload: Atualizacao) => void;
+
 let soquete: Socket | null = null;
+const ouvintesAtualizacao = new Set<OuvinteAtualizacao>();
+const ouvintesConexao = new Set<() => void>();
 
 export function conectarSoquete(token: string): void {
   desconectarSoquete();
@@ -11,6 +23,16 @@ export function conectarSoquete(token: string): void {
     reconnection: true,
     reconnectionDelay: 1000,
     reconnectionDelayMax: 10000,
+  });
+  soquete.on('atualizacao', (payload: Atualizacao) => {
+    for (const ouvinte of ouvintesAtualizacao) {
+      ouvinte(payload);
+    }
+  });
+  soquete.on('connect', () => {
+    for (const ouvinte of ouvintesConexao) {
+      ouvinte();
+    }
   });
 }
 
@@ -27,14 +49,16 @@ export function desconectarSoquete(): void {
   }
 }
 
-export function obterSoquete(): Socket | null {
-  return soquete;
+export function ouvirAtualizacoes(ouvinte: OuvinteAtualizacao): () => void {
+  ouvintesAtualizacao.add(ouvinte);
+  return () => {
+    ouvintesAtualizacao.delete(ouvinte);
+  };
 }
 
-export interface Atualizacao {
-  tabela: string;
-  op: 'INSERT' | 'UPDATE' | 'DELETE';
-  id: string;
-  setor?: string;
-  leito?: string;
+export function ouvirConexao(ouvinte: () => void): () => void {
+  ouvintesConexao.add(ouvinte);
+  return () => {
+    ouvintesConexao.delete(ouvinte);
+  };
 }

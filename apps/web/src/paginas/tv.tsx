@@ -5,6 +5,7 @@ import { MonitorOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FaixaOffline } from '@/componentes/faixa-offline';
 import { useLeitos, useReservas, useInvalidacaoTempoReal } from '@/lib/dados';
 import { agruparPainel } from '@/lib/logica-reservas';
 import { useTick } from '@/lib/tique';
@@ -82,6 +83,7 @@ export function PaginaTV(): ReactNode {
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-background p-4">
+      <FaixaOffline />
       <header className="mb-4 flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Painel de reservas — modo TV</h1>

@@ -1,8 +1,7 @@
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { apiFetch } from './api';
-import { obterSoquete } from './soquete';
-import type { Atualizacao } from './soquete';
+import { ouvirAtualizacoes, ouvirConexao } from './soquete';
 import type {
   Setor,
   TipoLeito,
@@ -58,18 +57,19 @@ const CHAVE_POR_TABELA: Record<string, readonly (readonly string[])[]> = {
 export function useInvalidacaoTempoReal(): void {
   const client = useQueryClient();
   useEffect(() => {
-    const soquete = obterSoquete();
-    if (!soquete) return;
-    const aoAtualizar = (payload: Atualizacao) => {
+    const semAtualizacao = ouvirAtualizacoes((payload) => {
       const chavesParaInvalidar = CHAVE_POR_TABELA[payload.tabela];
       if (!chavesParaInvalidar) return;
       for (const chave of chavesParaInvalidar) {
         void client.invalidateQueries({ queryKey: chave });
       }
-    };
-    soquete.on('atualizacao', aoAtualizar);
+    });
+    const semConexao = ouvirConexao(() => {
+      void client.invalidateQueries();
+    });
     return () => {
-      soquete.off('atualizacao', aoAtualizar);
+      semAtualizacao();
+      semConexao();
     };
   }, [client]);
 }
