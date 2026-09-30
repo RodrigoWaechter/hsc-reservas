@@ -265,6 +265,7 @@ export function PaginaReservas(): ReactNode {
           aoFechar={() => setFormulario(null)}
           reserva={formulario === 'novo' ? null : formulario}
           setoresDisponiveis={meusSetores}
+          setorPadrao={meusSetores.length === 1 ? meusSetores[0].id : null}
         />
       )}
     </div>
