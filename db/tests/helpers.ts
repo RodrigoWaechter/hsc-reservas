@@ -46,11 +46,7 @@ export async function comUsuario<T>(
   }
 }
 
-export async function chamar(
-  c: pg.PoolClient,
-  nome: string,
-  args: unknown[],
-): Promise<unknown> {
+export async function chamar(c: pg.PoolClient, nome: string, args: unknown[]): Promise<unknown> {
   const placeholders = args.map((_, i) => `$${i + 1}`).join(', ');
   const res = await c.query(`SELECT app.${nome}(${placeholders})`, args as never[]);
   const chave = Object.keys(res.rows[0] ?? {})[0];
@@ -71,6 +67,7 @@ export async function esperarErro(promise: Promise<unknown>, codigos: string[]):
 export const ids = {
   setorPa: '00000000-0000-4000-8000-000000000001',
   setorAlas: '00000000-0000-4000-8000-000000000002',
+  setorExterno: '00000000-0000-4000-8000-000000000005',
   tipoCrm: '00000000-0000-4000-8000-000000000003',
   convenioSus: '00000000-0000-4000-8000-000000000004',
   uSetorPa: '00000000-0000-4000-8000-000000000011',
@@ -119,16 +116,15 @@ export async function prepararBase(): Promise<void> {
   );
 
   await ownerPool.query(
-    "INSERT INTO app.setor (id, nome, solicitante) VALUES ($1, 'Pronto Atendimento', true), ($2, 'Alas', true)",
-    [ids.setorPa, ids.setorAlas],
+    "INSERT INTO app.setor (id, nome, solicitante) VALUES ($1, 'Pronto Atendimento', true), ($2, 'Alas', true), ($3, 'Externo', false)",
+    [ids.setorPa, ids.setorAlas, ids.setorExterno],
   );
   await ownerPool.query("INSERT INTO app.tipo_leito (id, descricao) VALUES ($1, 'CRM')", [
     ids.tipoCrm,
   ]);
-  await ownerPool.query(
-    "INSERT INTO app.convenio_acomodacao (id, descricao) VALUES ($1, 'SUS')",
-    [ids.convenioSus],
-  );
+  await ownerPool.query("INSERT INTO app.convenio_acomodacao (id, descricao) VALUES ($1, 'SUS')", [
+    ids.convenioSus,
+  ]);
   await ownerPool.query(
     `INSERT INTO app.usuario (id, nome, email, senha_hash, perfil, trocar_senha) VALUES
       ($1, 'Setor PA', 'setor1@t.local', 'x', 'SETOR', false),

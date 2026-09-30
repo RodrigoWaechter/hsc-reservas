@@ -45,6 +45,7 @@ AS $$
 DECLARE
   v_perfil app.usuario_perfil := app.current_perfil();
   v_setor_id uuid;
+  v_externo boolean;
   v_reserva_aberta uuid;
   v_id uuid;
 BEGIN
@@ -58,50 +59,91 @@ BEGIN
     RAISE EXCEPTION 'SEM_PERMISSAO_SETOR: só é possível pedir para o seu setor';
   END IF;
 
-  IF (p_dados->>'atendimento') IS NULL OR (p_dados->>'atendimento') !~ '^[0-9]+$' THEN
-    RAISE EXCEPTION 'CAMPO_OBRIGATORIO: número do atendimento deve ser numérico';
-  END IF;
-  IF COALESCE(length(trim(p_dados->>'nome_paciente')), 0) = 0 THEN
-    RAISE EXCEPTION 'CAMPO_OBRIGATORIO: nome do paciente';
-  END IF;
-  IF (p_dados->>'data_nascimento') IS NULL
-    OR (p_dados->>'data_nascimento')::date > current_date THEN
-    RAISE EXCEPTION 'CAMPO_INVALIDO: data de nascimento não pode ser futura';
-  END IF;
-  IF (p_dados->>'sexo') NOT IN ('M', 'F') THEN
-    RAISE EXCEPTION 'CAMPO_INVALIDO: sexo deve ser M ou F';
-  END IF;
-  IF COALESCE(length(trim(p_dados->>'medico')), 0) = 0 THEN
-    RAISE EXCEPTION 'CAMPO_OBRIGATORIO: médico responsável';
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM app.tipo_leito
-    WHERE id = (p_dados->>'tipo_leito_id')::uuid AND ativo
-  ) THEN
-    RAISE EXCEPTION 'CAMPO_INVALIDO: tipo de leito';
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM app.convenio_acomodacao
-    WHERE id = (p_dados->>'convenio_id')::uuid AND ativo
-  ) THEN
-    RAISE EXCEPTION 'CAMPO_INVALIDO: convênio/acomodação';
+  -- Origem Externo (setor que não é solicitante): o NIR nem sempre conhece os
+  -- dados do pedido, então os campos do RF15 são opcionais. Quando informados,
+  -- valem as mesmas regras de formato das origens internas.
+  SELECT NOT COALESCE(solicitante, true) INTO v_externo
+  FROM app.setor WHERE id = v_setor_id;
+
+  IF v_externo THEN
+    IF COALESCE(btrim(p_dados->>'atendimento'), '') <> ''
+      AND btrim(p_dados->>'atendimento') !~ '^[0-9]+$' THEN
+      RAISE EXCEPTION 'CAMPO_INVALIDO: número do atendimento deve ser numérico';
+    END IF;
+    IF NULLIF(btrim(p_dados->>'data_nascimento'), '') IS NOT NULL
+      AND (p_dados->>'data_nascimento')::date > current_date THEN
+      RAISE EXCEPTION 'CAMPO_INVALIDO: data de nascimento não pode ser futura';
+    END IF;
+    IF (p_dados->>'sexo') IS NOT NULL AND (p_dados->>'sexo') NOT IN ('M', 'F') THEN
+      RAISE EXCEPTION 'CAMPO_INVALIDO: sexo deve ser M ou F';
+    END IF;
+    IF (p_dados->>'tipo_leito_id') IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM app.tipo_leito
+      WHERE id = NULLIF(p_dados->>'tipo_leito_id', '')::uuid AND ativo
+    ) THEN
+      RAISE EXCEPTION 'CAMPO_INVALIDO: tipo de leito';
+    END IF;
+    IF (p_dados->>'convenio_id') IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM app.convenio_acomodacao
+      WHERE id = NULLIF(p_dados->>'convenio_id', '')::uuid AND ativo
+    ) THEN
+      RAISE EXCEPTION 'CAMPO_INVALIDO: convênio/acomodação';
+    END IF;
+  ELSE
+    IF (p_dados->>'atendimento') IS NULL OR (p_dados->>'atendimento') !~ '^[0-9]+$' THEN
+      RAISE EXCEPTION 'CAMPO_OBRIGATORIO: número do atendimento deve ser numérico';
+    END IF;
+    IF COALESCE(length(trim(p_dados->>'nome_paciente')), 0) = 0 THEN
+      RAISE EXCEPTION 'CAMPO_OBRIGATORIO: nome do paciente';
+    END IF;
+    IF (p_dados->>'data_nascimento') IS NULL
+      OR (p_dados->>'data_nascimento')::date > current_date THEN
+      RAISE EXCEPTION 'CAMPO_INVALIDO: data de nascimento não pode ser futura';
+    END IF;
+    IF (p_dados->>'sexo') IS NULL OR (p_dados->>'sexo') NOT IN ('M', 'F') THEN
+      RAISE EXCEPTION 'CAMPO_INVALIDO: sexo deve ser M ou F';
+    END IF;
+    IF COALESCE(length(trim(p_dados->>'medico')), 0) = 0 THEN
+      RAISE EXCEPTION 'CAMPO_OBRIGATORIO: médico responsável';
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM app.tipo_leito
+      WHERE id = (p_dados->>'tipo_leito_id')::uuid AND ativo
+    ) THEN
+      RAISE EXCEPTION 'CAMPO_INVALIDO: tipo de leito';
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM app.convenio_acomodacao
+      WHERE id = (p_dados->>'convenio_id')::uuid AND ativo
+    ) THEN
+      RAISE EXCEPTION 'CAMPO_INVALIDO: convênio/acomodação';
+    END IF;
   END IF;
 
-  SELECT id INTO v_reserva_aberta
-  FROM app.reserva
-  WHERE atendimento = p_dados->>'atendimento'
-    AND estado IN ('SEM_LEITO', 'LEITO_DEFINIDO')
-  LIMIT 1;
+  -- A checagem de reserva aberta (RF15) só faz sentido com atendimento.
+  IF COALESCE(btrim(p_dados->>'atendimento'), '') <> '' THEN
+    SELECT id INTO v_reserva_aberta
+    FROM app.reserva
+    WHERE atendimento = btrim(p_dados->>'atendimento')
+      AND estado IN ('SEM_LEITO', 'LEITO_DEFINIDO')
+    LIMIT 1;
+  END IF;
 
   INSERT INTO app.reserva (
     criado_por, setor_origem_id, atendimento, nome_paciente, data_nascimento, sexo,
     tipo_leito_id, convenio_id, medico, isolamento, observacao
   )
   VALUES (
-    app.current_user_id(), v_setor_id, p_dados->>'atendimento', p_dados->>'nome_paciente',
-    (p_dados->>'data_nascimento')::date, p_dados->>'sexo',
-    (p_dados->>'tipo_leito_id')::uuid, (p_dados->>'convenio_id')::uuid,
-    p_dados->>'medico', p_dados->>'isolamento', p_dados->>'observacao'
+    app.current_user_id(), v_setor_id,
+    NULLIF(btrim(p_dados->>'atendimento'), ''),
+    NULLIF(btrim(p_dados->>'nome_paciente'), ''),
+    NULLIF(btrim(p_dados->>'data_nascimento'), '')::date,
+    p_dados->>'sexo',
+    NULLIF(p_dados->>'tipo_leito_id', '')::uuid,
+    NULLIF(p_dados->>'convenio_id', '')::uuid,
+    NULLIF(btrim(p_dados->>'medico'), ''),
+    NULLIF(btrim(p_dados->>'isolamento'), ''),
+    NULLIF(btrim(p_dados->>'observacao'), '')
   )
   RETURNING id INTO v_id;
 

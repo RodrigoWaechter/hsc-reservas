@@ -11,15 +11,24 @@ import {
 import { exigirAutenticacao, exigirPerfil } from '../auth/guardas';
 import type { Contexto } from '../lib/contexto';
 
+// Origem Externo (setor nao-solicitante): campos do pedido (RF15) sao
+// opcionais; a regra "obrigatorio para origens internas" fica na funcao SQL
+// app.criar_reserva (fonte unica das regras de negocio). Quando informados,
+// os formatos sao validados aqui.
 const EntradaReserva = z.object({
   setorOrigemId: z.string().uuid().optional(),
-  atendimento: z.string().trim().regex(/^\d+$/, 'O nÃºmero do atendimento deve ser numÃ©rico (RF15)'),
-  nomePaciente: z.string().trim().min(1),
-  dataNascimento: z.string().date(),
-  sexo: z.enum(['M', 'F']),
-  tipoLeitoId: z.string().uuid(),
-  convenioId: z.string().uuid(),
-  medico: z.string().trim().min(1),
+  atendimento: z
+    .string()
+    .trim()
+    .regex(/^\d+$/, 'O número do atendimento deve ser numérico (RF15)')
+    .nullable()
+    .optional(),
+  nomePaciente: z.string().trim().min(1).nullable().optional(),
+  dataNascimento: z.string().date().nullable().optional(),
+  sexo: z.enum(['M', 'F']).nullable().optional(),
+  tipoLeitoId: z.string().uuid().nullable().optional(),
+  convenioId: z.string().uuid().nullable().optional(),
+  medico: z.string().trim().min(1).nullable().optional(),
   isolamento: z.string().nullable().optional(),
   observacao: z.string().nullable().optional(),
   confirmarDuplicidade: z.boolean().optional(),
@@ -46,7 +55,7 @@ const EntradaCancelamento = z.object({
 
 function id(req: { usuario?: { id: string } }): string {
   const usuarioId = req.usuario?.id;
-  if (!usuarioId) throw new ErroApp('NAO_AUTENTICADO', 'FaÃ§a login para continuar', 401);
+  if (!usuarioId) throw new ErroApp('NAO_AUTENTICADO', 'Faça login para continuar', 401);
   return usuarioId;
 }
 
@@ -57,7 +66,7 @@ function resolverSetorOrigem(ctx: Contexto, setorOrigemId?: string): string {
       throw new ErroApp('CAMPO_OBRIGATORIO', 'Escolha um dos seus setores (RF14)', 400);
     }
     if (!ctx.setores.includes(setor)) {
-      throw new ErroApp('SEM_PERMISSAO_SETOR', 'SÃ³ Ã© possÃ­vel pedir para o seu setor (RF14)', 403);
+      throw new ErroApp('SEM_PERMISSAO_SETOR', 'Só é possível pedir para o seu setor (RF14)', 403);
     }
     return setor;
   }
@@ -81,7 +90,7 @@ export default async function registrarRotasReservas(app: FastifyInstance): Prom
     return comContextoDoUsuario(id(req), async (c) => {
       const reserva = await c.query(RESERVA_POR_ID_SQL, [reservaId]);
       if (!reserva.rows[0]) {
-        throw new ErroApp('RESERVA_NAO_ENCONTRADA', 'Reserva nÃ£o encontrada', 404);
+        throw new ErroApp('RESERVA_NAO_ENCONTRADA', 'Reserva não encontrada', 404);
       }
       const execucoes = await c.query(EXECUCOES_DA_RESERVA_SQL, [reservaId]);
       const historico = await c.query(HISTORICO_DA_RESERVA_SQL, [reservaId]);
@@ -97,18 +106,20 @@ export default async function registrarRotasReservas(app: FastifyInstance): Prom
     const corpo = EntradaReserva.parse(req.body);
     return comContextoDoUsuario(id(req), async (c, ctx) => {
       const setorId = resolverSetorOrigem(ctx, corpo.setorOrigemId);
-      if (!corpo.confirmarDuplicidade) {
+      // A checagem de duplicidade (RF15) só faz sentido com atendimento.
+      const atendimento = corpo.atendimento?.trim() ?? '';
+      if (!corpo.confirmarDuplicidade && atendimento !== '') {
         const dup = await c.query<{ id: string; nome_paciente: string }>(
           `SELECT id, nome_paciente FROM app.reserva
            WHERE atendimento = $1 AND estado IN ('SEM_LEITO', 'LEITO_DEFINIDO')
            LIMIT 1`,
-          [corpo.atendimento],
+          [atendimento],
         );
         const dupLinha = dup.rows[0];
         if (dupLinha) {
           throw new ErroApp(
             'RESERVA_ABERTA_EXISTENTE',
-            'JÃ¡ existe reserva aberta para este atendimento (RF15)',
+            'Já existe reserva aberta para este atendimento (RF15)',
             409,
             { reservaId: dupLinha.id, nomePaciente: dupLinha.nome_paciente },
           );
@@ -116,13 +127,13 @@ export default async function registrarRotasReservas(app: FastifyInstance): Prom
       }
       const dados = {
         setor_origem_id: setorId,
-        atendimento: corpo.atendimento,
-        nome_paciente: corpo.nomePaciente,
-        data_nascimento: corpo.dataNascimento,
-        sexo: corpo.sexo,
-        tipo_leito_id: corpo.tipoLeitoId,
-        convenio_id: corpo.convenioId,
-        medico: corpo.medico,
+        atendimento: atendimento === '' ? null : atendimento,
+        nome_paciente: corpo.nomePaciente ?? null,
+        data_nascimento: corpo.dataNascimento ?? null,
+        sexo: corpo.sexo ?? null,
+        tipo_leito_id: corpo.tipoLeitoId ?? null,
+        convenio_id: corpo.convenioId ?? null,
+        medico: corpo.medico ?? null,
         isolamento: corpo.isolamento ?? null,
         observacao: corpo.observacao ?? null,
       };
@@ -140,7 +151,11 @@ export default async function registrarRotasReservas(app: FastifyInstance): Prom
     return comContextoDoUsuario(id(req), async (c, ctx) => {
       if (corpo.setorOrigemId) {
         if (ctx.perfil === 'SETOR' && !ctx.setores.includes(corpo.setorOrigemId)) {
-          throw new ErroApp('SEM_PERMISSAO_SETOR', 'SÃ³ Ã© possÃ­vel pedir para o seu setor (RF14)', 403);
+          throw new ErroApp(
+            'SEM_PERMISSAO_SETOR',
+            'Só é possível pedir para o seu setor (RF14)',
+            403,
+          );
         }
       }
       const dados: Record<string, unknown> = {};
@@ -183,7 +198,12 @@ export default async function registrarRotasReservas(app: FastifyInstance): Prom
     const { id: reservaId } = req.params as { id: string };
     return comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, 'NIR');
-      await chamar(c, 'trocar_leito', [reservaId, corpo.leitoId, corpo.motivo, corpo.estadoConfirmado]);
+      await chamar(c, 'trocar_leito', [
+        reservaId,
+        corpo.leitoId,
+        corpo.motivo,
+        corpo.estadoConfirmado,
+      ]);
       return reply.code(204).send();
     });
   });

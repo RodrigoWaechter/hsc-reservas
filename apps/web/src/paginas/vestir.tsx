@@ -58,7 +58,11 @@ export function PaginaVestir(): ReactNode {
     }
   }
 
-  async function finalizarVestir(exec: { leitoToken: string; leito: string; nome_paciente: string | null }): Promise<void> {
+  async function finalizarVestir(exec: {
+    leitoToken: string;
+    leito: string;
+    nome_paciente: string | null;
+  }): Promise<void> {
     setOcupado(true);
     try {
       const r = await apiFetch<ResultadoExecucao>('/execucoes/vestir/fim', {
@@ -89,7 +93,8 @@ export function PaginaVestir(): ReactNode {
       <div className="mb-4">
         <h1 className="text-xl font-semibold">Vestir leito</h1>
         <p className="text-sm text-muted-foreground">
-          Fila de vestir em tempo real (RF32): inicie nos leitos Limpos e finalize na arrumação (RF35/RF36).
+          Fila de vestir em tempo real (RF32): inicie nos leitos Limpos e finalize na arrumação
+          (RF35/RF36).
         </p>
       </div>
 
@@ -97,13 +102,19 @@ export function PaginaVestir(): ReactNode {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">
-              A vestir <span className="text-sm font-normal text-muted-foreground">({aVestir.length})</span>
+              A vestir{' '}
+              <span className="text-sm font-normal text-muted-foreground">({aVestir.length})</span>
             </CardTitle>
-            <CardDescription>Leitos limpos aguardando arrumação; com reserva têm prioridade</CardDescription>
+            <CardDescription>
+              Leitos limpos aguardando arrumação; com reserva têm prioridade
+            </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {aVestir.map((item) => (
-              <div key={item.leito_id} className="flex flex-wrap items-center gap-2 rounded-md border p-3">
+              <div
+                key={item.leito_id}
+                className="flex flex-wrap items-center gap-2 rounded-md border p-3"
+              >
                 <div className="min-w-0">
                   <p className="font-medium">
                     {item.leito}
@@ -111,16 +122,21 @@ export function PaginaVestir(): ReactNode {
                   </p>
                   {item.reserva_id ? (
                     <p className="text-sm">
-                      {item.nome_paciente} ({item.atendimento})
+                      {item.nome_paciente ?? '—'}
+                      {item.atendimento ? ` (${item.atendimento})` : ''}
                       {item.isolamento ? ` · ${item.isolamento}` : ''}
                     </p>
                   ) : (
-                    <p className="text-sm text-muted-foreground">Sem reserva — ficará Pronto (antecipado)</p>
+                    <p className="text-sm text-muted-foreground">
+                      Sem reserva — ficará Pronto (antecipado)
+                    </p>
                   )}
                 </div>
                 <div className="ml-auto flex items-center gap-2">
                   {item.prioridade !== null && (
-                    <Badge variant="outline">{ROTULO_PRIORIDADE[item.prioridade] ?? `P${item.prioridade}`}</Badge>
+                    <Badge variant="outline">
+                      {ROTULO_PRIORIDADE[item.prioridade] ?? `P${item.prioridade}`}
+                    </Badge>
                   )}
                   <Button
                     size="sm"
@@ -134,7 +150,9 @@ export function PaginaVestir(): ReactNode {
               </div>
             ))}
             {aVestir.length === 0 && (
-              <p className="py-2 text-center text-sm text-muted-foreground">Nenhum leito limpo na fila.</p>
+              <p className="py-2 text-center text-sm text-muted-foreground">
+                Nenhum leito limpo na fila.
+              </p>
             )}
           </CardContent>
         </Card>
@@ -142,7 +160,10 @@ export function PaginaVestir(): ReactNode {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">
-              Em arrumação <span className="text-sm font-normal text-muted-foreground">({emArrumacao.length})</span>
+              Em arrumação{' '}
+              <span className="text-sm font-normal text-muted-foreground">
+                ({emArrumacao.length})
+              </span>
             </CardTitle>
             <CardDescription>
               Ao finalizar: com reserva fica Atendida (RN16); sem reserva, Pronto antecipado (RF36)
@@ -150,7 +171,10 @@ export function PaginaVestir(): ReactNode {
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {emArrumacao.map((exec) => (
-              <div key={exec.id} className="flex flex-wrap items-center gap-2 rounded-md border p-3">
+              <div
+                key={exec.id}
+                className="flex flex-wrap items-center gap-2 rounded-md border p-3"
+              >
                 <div className="min-w-0">
                   <p className="font-medium">
                     {exec.leito}
@@ -162,7 +186,7 @@ export function PaginaVestir(): ReactNode {
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {exec.reserva_id
-                      ? `${exec.nome_paciente} (${exec.atendimento})`
+                      ? `${exec.nome_paciente ?? '—'}${exec.atendimento ? ` (${exec.atendimento})` : ''}`
                       : 'Sem reserva — Pronto antecipado'}
                     {' · '}
                     iniciado há {formatarDecorrido(exec.inicio_em, agora)}
@@ -185,7 +209,9 @@ export function PaginaVestir(): ReactNode {
               </div>
             ))}
             {emArrumacao.length === 0 && (
-              <p className="py-2 text-center text-sm text-muted-foreground">Nenhum vestir em andamento.</p>
+              <p className="py-2 text-center text-sm text-muted-foreground">
+                Nenhum vestir em andamento.
+              </p>
             )}
           </CardContent>
         </Card>

@@ -78,7 +78,7 @@ function DialogoLinhaDoTempo({
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            Linha do tempo — {reserva.nome_paciente} ({reserva.atendimento})
+            Linha do tempo — {reserva.nome_paciente ?? '—'} ({reserva.atendimento ?? '—'})
           </DialogTitle>
           <DialogDescription>
             {ESTADOS_RESERVA[reserva.estado]} · leito {reserva.leito ?? '—'} ·{' '}
@@ -131,8 +131,8 @@ function TabelaReservasEncerradas(): ReactNode {
     .filter(
       (r) =>
         termo === '' ||
-        r.nome_paciente.toLowerCase().includes(termo) ||
-        r.atendimento.includes(termo),
+        (r.nome_paciente ?? '').toLowerCase().includes(termo) ||
+        (r.atendimento ?? '').includes(termo),
     )
     .sort((a, b) => {
       const ea = a.atendida_em ?? a.cancelada_em ?? a.criado_em;
@@ -186,9 +186,9 @@ function TabelaReservasEncerradas(): ReactNode {
           {encerradas.map((r: Reserva) => (
             <TableRow key={r.id}>
               <TableCell>
-                <p className="font-medium">{r.nome_paciente}</p>
+                <p className="font-medium">{r.nome_paciente ?? '—'}</p>
                 <p className="text-xs text-muted-foreground">
-                  {r.atendimento} · {r.tipo_leito} · {r.convenio}
+                  {r.atendimento ?? '—'} · {r.tipo_leito ?? '—'} · {r.convenio ?? '—'}
                 </p>
               </TableCell>
               <TableCell className="hidden sm:table-cell">{r.setor_origem}</TableCell>

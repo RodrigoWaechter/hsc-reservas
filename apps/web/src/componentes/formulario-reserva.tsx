@@ -34,9 +34,9 @@ function corpoDoFormulario(
   atendimento: string,
   nome: string,
   nascimento: string,
-  sexo: string,
-  tipoLeitoId: string,
-  convenioId: string,
+  sexo: string | null,
+  tipoLeitoId: string | null,
+  convenioId: string | null,
   medico: string,
   isolamento: string,
   observacao: string,
@@ -44,13 +44,13 @@ function corpoDoFormulario(
 ): Record<string, unknown> {
   return {
     setorOrigemId: setorId,
-    atendimento: atendimento.trim(),
-    nomePaciente: nome.trim(),
-    dataNascimento: nascimento,
+    atendimento: atendimento.trim() === '' ? null : atendimento.trim(),
+    nomePaciente: nome.trim() === '' ? null : nome.trim(),
+    dataNascimento: nascimento === '' ? null : nascimento,
     sexo,
     tipoLeitoId,
     convenioId,
-    medico: medico.trim(),
+    medico: medico.trim() === '' ? null : medico.trim(),
     isolamento: isolamento.trim() === '' ? null : isolamento.trim(),
     observacao: observacao.trim() === '' ? null : observacao.trim(),
     confirmarDuplicidade,
@@ -67,7 +67,7 @@ export function FormularioReserva({
   aberto: boolean;
   aoFechar: (salvo: boolean) => void;
   reserva: Reserva | null;
-  setoresDisponiveis: { id: string; nome: string }[];
+  setoresDisponiveis: { id: string; nome: string; solicitante?: boolean }[];
   setorPadrao?: string | null;
 }): ReactNode {
   const client = useQueryClient();
@@ -80,7 +80,9 @@ export function FormularioReserva({
   const [atendimento, setAtendimento] = useState(reserva?.atendimento ?? '');
   const [nome, setNome] = useState(reserva?.nome_paciente ?? '');
   const [nascimento, setNascimento] = useState(reserva?.data_nascimento ?? '');
-  const [sexo, setSexo] = useState<string>(reserva?.sexo ?? 'M');
+  // Nova reserva interna: M vem selecionado por padrão (fluxo atual do RF15).
+  // Editando uma reserva Externa sem sexo informado, mantém vazio.
+  const [sexo, setSexo] = useState<string | null>(reserva?.sexo ?? (reserva ? null : 'M'));
   const [tipoLeitoId, setTipoLeitoId] = useState<string | null>(reserva?.tipo_leito_id ?? null);
   const [convenioId, setConvenioId] = useState<string | null>(reserva?.convenio_id ?? null);
   const [medico, setMedico] = useState(reserva?.medico ?? '');
@@ -90,6 +92,18 @@ export function FormularioReserva({
 
   const tipos = (consultaTipos.data ?? []).filter((t) => t.ativo);
   const convenios = (consultaConvenios.data ?? []).filter((c) => c.ativo);
+
+  // Origem Externo (setor que não é solicitante): o NIR nem sempre conhece os
+  // dados do paciente, então todos os campos do pedido ficam opcionais (RF15).
+  const externo =
+    setor !== null && setoresDisponiveis.find((s) => s.id === setor)?.solicitante === false;
+
+  function escolherSetor(novo: string | null): void {
+    setSetor(novo);
+    if (novo !== null && setoresDisponiveis.find((s) => s.id === novo)?.solicitante === false) {
+      setSexo(null);
+    }
+  }
 
   // Mapa id -> rótulo para o Base UI resolver o texto do Select.Value
   // (sem items ele exibe o valor cru, ex.: o UUID do registro).
@@ -107,8 +121,8 @@ export function FormularioReserva({
         nome,
         nascimento,
         sexo,
-        tipoLeitoId ?? '',
-        convenioId ?? '',
+        tipoLeitoId,
+        convenioId,
         medico,
         isolamento,
         observacao,
@@ -146,21 +160,36 @@ export function FormularioReserva({
       toast.error('Selecione o setor de origem (RF14).');
       return;
     }
-    if (!/^\d+$/.test(atendimento.trim())) {
+    // Origem Externo: nada é obrigatório; quando informado, vale o formato.
+    if (atendimento.trim() !== '' && !/^\d+$/.test(atendimento.trim())) {
       toast.error('O número do atendimento deve ser numérico (RF15).');
       return;
     }
-    if (nome.trim() === '' || medico.trim() === '') {
-      toast.error('Informe o nome do paciente e o médico responsável.');
-      return;
-    }
-    if (!nascimento || new Date(`${nascimento}T12:00:00`) > new Date()) {
+    if (nascimento && new Date(`${nascimento}T12:00:00`) > new Date()) {
       toast.error('A data de nascimento não pode ser futura (RF15).');
       return;
     }
-    if (!tipoLeitoId || !convenioId) {
-      toast.error('Selecione o tipo de leito e o convênio.');
-      return;
+    if (!externo) {
+      if (atendimento.trim() === '') {
+        toast.error('O número do atendimento deve ser numérico (RF15).');
+        return;
+      }
+      if (nome.trim() === '' || medico.trim() === '') {
+        toast.error('Informe o nome do paciente e o médico responsável.');
+        return;
+      }
+      if (!nascimento) {
+        toast.error('A data de nascimento não pode ser futura (RF15).');
+        return;
+      }
+      if (!sexo) {
+        toast.error('Selecione o sexo.');
+        return;
+      }
+      if (!tipoLeitoId || !convenioId) {
+        toast.error('Selecione o tipo de leito e o convênio.');
+        return;
+      }
     }
     void salvar.mutateAsync(false);
   }
@@ -174,13 +203,15 @@ export function FormularioReserva({
             <DialogDescription>
               {reserva
                 ? 'Os campos obrigatórios seguem o RF15; NIR pode editar reservas com leito definido (RN01).'
-                : 'Campos obrigatórios do pedido de reserva (RF15).'}
+                : externo
+                  ? 'Origem Externo: preencha somente o que souber; todos os campos são opcionais (RF15).'
+                  : 'Campos obrigatórios do pedido de reserva (RF15).'}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={enviar} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Label>Setor de origem</Label>
-              <Select value={setor} onValueChange={(v) => setSetor(v ?? null)} items={itensSetor}>
+              <Select value={setor} onValueChange={escolherSetor} items={itensSetor}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Selecione o setor" />
                 </SelectTrigger>
@@ -198,7 +229,7 @@ export function FormularioReserva({
                 <Label htmlFor="res-atendimento">Nº do atendimento</Label>
                 <Input
                   id="res-atendimento"
-                  required
+                  required={!externo}
                   inputMode="numeric"
                   value={atendimento}
                   onChange={(e) => setAtendimento(e.target.value)}
@@ -209,7 +240,7 @@ export function FormularioReserva({
                 <Label htmlFor="res-nascimento">Nascimento</Label>
                 <Input
                   id="res-nascimento"
-                  required
+                  required={!externo}
                   type="date"
                   value={nascimento}
                   onChange={(e) => setNascimento(e.target.value)}
@@ -220,7 +251,7 @@ export function FormularioReserva({
               <Label htmlFor="res-nome">Nome do paciente</Label>
               <Input
                 id="res-nome"
-                required
+                required={!externo}
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
               />
@@ -230,11 +261,11 @@ export function FormularioReserva({
                 <Label>Sexo</Label>
                 <Select
                   value={sexo}
-                  onValueChange={(v) => setSexo(v ?? 'M')}
+                  onValueChange={(v) => setSexo(v ?? null)}
                   items={{ M: 'Masculino', F: 'Feminino' }}
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue />
+                    <SelectValue placeholder={externo ? 'Não informado' : 'Selecione o sexo'} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="M">Masculino</SelectItem>
@@ -246,7 +277,7 @@ export function FormularioReserva({
                 <Label htmlFor="res-medico">Médico responsável</Label>
                 <Input
                   id="res-medico"
-                  required
+                  required={!externo}
                   value={medico}
                   onChange={(e) => setMedico(e.target.value)}
                 />

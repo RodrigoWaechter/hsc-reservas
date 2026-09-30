@@ -33,7 +33,9 @@ function BadgeReserva({ item }: { item: ItemFila }): ReactNode {
   if (!item.reserva_id) return <Badge variant="outline">Sem reserva</Badge>;
   return (
     <span className="text-sm">
-      {item.nome_paciente} ({item.atendimento}){item.isolamento ? ` · ${item.isolamento}` : ''}
+      {item.nome_paciente ?? '—'}
+      {item.atendimento ? ` (${item.atendimento})` : ''}
+      {item.isolamento ? ` · ${item.isolamento}` : ''}
     </span>
   );
 }
@@ -251,7 +253,7 @@ export function PaginaFila(): ReactNode {
                   <p className="text-sm text-muted-foreground">
                     {exec.colaboradora ?? exec.inicio_por_nome ?? '—'}
                     {exec.reserva_id
-                      ? ` · ${exec.nome_paciente} (${exec.atendimento})`
+                      ? ` · ${exec.nome_paciente ?? '—'}${exec.atendimento ? ` (${exec.atendimento})` : ''}`
                       : ' · sem demanda'}
                     {' · iniciada há '}
                     {formatarDecorrido(exec.inicio_em, agora)}

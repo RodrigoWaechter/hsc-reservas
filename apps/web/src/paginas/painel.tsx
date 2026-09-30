@@ -134,7 +134,7 @@ function DialogoLeito({
           <DialogDescription>
             {modo === 'trocar'
               ? `Leito atual: ${reserva.leito}. Informe o motivo (RN07); o leito anterior mantém seu estado.`
-              : `Reserva de ${reserva.nome_paciente} (${reserva.setor_origem}). Confirme o estado visto no MV (RN06).`}
+              : `Reserva de ${reserva.nome_paciente ?? '—'} (${reserva.setor_origem}). Confirme o estado visto no MV (RN06).`}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={enviar} className="flex flex-col gap-4">
@@ -367,9 +367,9 @@ function LinhaReserva({
   return (
     <div className="flex flex-col gap-2 rounded-md border p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{reserva.nome_paciente}</span>
+        <span className="font-medium">{reserva.nome_paciente ?? '—'}</span>
         <span className="text-xs text-muted-foreground">
-          {reserva.atendimento} · {reserva.medico}
+          {reserva.atendimento ?? '—'} · {reserva.medico ?? '—'}
         </span>
         {reserva.isolamento && (
           <Badge variant="destructive" className="text-xs">
@@ -385,9 +385,9 @@ function LinhaReserva({
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <span>{reserva.setor_origem}</span>
         <span>·</span>
-        <span>{reserva.tipo_leito}</span>
+        <span>{reserva.tipo_leito ?? '—'}</span>
         <span>·</span>
-        <span>{reserva.convenio}</span>
+        <span>{reserva.convenio ?? '—'}</span>
         {reserva.observacao && (
           <>
             <span>·</span>

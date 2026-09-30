@@ -24,7 +24,9 @@ function ColunaTV({
   return (
     <Card className="flex min-h-0 flex-col">
       <CardHeader className="pb-2">
-        <CardTitle className={`text-2xl ${grupo.destaque ? 'text-amber-600 dark:text-amber-400' : ''}`}>
+        <CardTitle
+          className={`text-2xl ${grupo.destaque ? 'text-amber-600 dark:text-amber-400' : ''}`}
+        >
           {grupo.titulo} ({grupo.reservas.length})
         </CardTitle>
       </CardHeader>
@@ -32,7 +34,7 @@ function ColunaTV({
         {grupo.reservas.map((r) => (
           <div key={r.id} className="rounded-lg border p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xl font-semibold">{r.nome_paciente}</span>
+              <span className="text-xl font-semibold">{r.nome_paciente ?? '—'}</span>
               {r.isolamento && (
                 <Badge variant="destructive" className="text-base">
                   Isolamento
@@ -45,7 +47,7 @@ function ColunaTV({
               )}
             </div>
             <p className="mt-1 text-lg text-muted-foreground">
-              {r.setor_origem} · {r.tipo_leito} · {r.convenio}
+              {r.setor_origem} · {r.tipo_leito ?? '—'} · {r.convenio ?? '—'}
             </p>
             <p className="text-base text-muted-foreground">
               {r.estado === 'LEITO_DEFINIDO'

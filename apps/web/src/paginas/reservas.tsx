@@ -134,9 +134,9 @@ export function PaginaReservas(): ReactNode {
               className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-card px-3 py-2"
             >
               <span className="text-sm">
-                <span className="font-medium">{r.nome_paciente}</span> ({r.atendimento}) — leito{' '}
-                <span className="font-medium">{r.leito}</span> pronto há{' '}
-                {formatarDecorrido(r.atendida_em, agora)}
+                <span className="font-medium">{r.nome_paciente ?? '—'}</span> (
+                {r.atendimento ?? '—'}) — leito <span className="font-medium">{r.leito}</span>{' '}
+                pronto há {formatarDecorrido(r.atendida_em, agora)}
               </span>
               <Button size="sm" variant="outline" onClick={() => reconhecer(r.id)}>
                 Reconhecer
@@ -208,14 +208,14 @@ export function PaginaReservas(): ReactNode {
               {visiveis.map((r) => (
                 <TableRow key={r.id} className="cursor-pointer" onClick={() => editar(r)}>
                   <TableCell>
-                    <p className="font-medium">{r.nome_paciente}</p>
+                    <p className="font-medium">{r.nome_paciente ?? '—'}</p>
                     <p className="text-xs text-muted-foreground">
-                      {r.atendimento} · {r.medico}
+                      {r.atendimento ?? '—'} · {r.medico ?? '—'}
                       {r.isolamento ? ` · ${r.isolamento}` : ''}
                     </p>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
-                    {r.tipo_leito} · {r.convenio}
+                    {r.tipo_leito ?? '—'} · {r.convenio ?? '—'}
                   </TableCell>
                   <TableCell>
                     <Badge

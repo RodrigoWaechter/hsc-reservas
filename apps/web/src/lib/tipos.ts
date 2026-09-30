@@ -71,17 +71,19 @@ export type EstadoReserva = 'SEM_LEITO' | 'LEITO_DEFINIDO' | 'ATENDIDA' | 'CANCE
 export interface Reserva {
   id: string;
   criado_em: string;
-  atendimento: string;
-  nome_paciente: string;
-  data_nascimento: string;
-  sexo: 'M' | 'F';
+  // Origem Externo: o NIR pode não conhecer os dados do pedido (RF15),
+  // então os campos abaixo podem ficar nulos.
+  atendimento: string | null;
+  nome_paciente: string | null;
+  data_nascimento: string | null;
+  sexo: 'M' | 'F' | null;
   setor_origem_id: string;
   setor_origem: string;
-  tipo_leito_id: string;
-  tipo_leito: string;
-  convenio_id: string;
-  convenio: string;
-  medico: string;
+  tipo_leito_id: string | null;
+  tipo_leito: string | null;
+  convenio_id: string | null;
+  convenio: string | null;
+  medico: string | null;
   isolamento: string | null;
   observacao: string | null;
   prioridade: number | null;

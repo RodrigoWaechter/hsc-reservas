@@ -31,15 +31,15 @@ export function useAlertasReserva(
         if (anterior === undefined) {
           if (opcoesRef.current.aoNovoPedido && r.estado === 'SEM_LEITO') {
             tocarNovoPedido();
-            toast.info(`Nova reserva a triar: ${r.nome_paciente} (${r.setor_origem})`);
+            toast.info(`Nova reserva a triar: ${r.nome_paciente ?? '—'} (${r.setor_origem})`);
           }
         } else if (anterior !== r.estado) {
           if (opcoesRef.current.aoLeitoPronto && r.estado === 'ATENDIDA') {
             tocarLeitoPronto();
             toast.success(
               r.leito
-                ? `Leito ${r.leito} pronto — paciente ${r.nome_paciente} (RF18/RN16)`
-                : `Reserva atendida: ${r.nome_paciente}`,
+                ? `Leito ${r.leito} pronto — paciente ${r.nome_paciente ?? '—'} (RF18/RN16)`
+                : `Reserva atendida: ${r.nome_paciente ?? '—'}`,
             );
           }
         }
