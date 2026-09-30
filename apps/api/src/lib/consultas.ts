@@ -7,8 +7,8 @@ export const LISTA_RESERVAS_SQL = `
          r.leito_associado_em, r.atendida_em, r.cancelada_em, r.motivo_cancelamento
   FROM app.reserva r
   JOIN app.setor s ON s.id = r.setor_origem_id
-  JOIN app.tipo_leito t ON t.id = r.tipo_leito_id
-  JOIN app.convenio_acomodacao cv ON cv.id = r.convenio_id
+  LEFT JOIN app.tipo_leito t ON t.id = r.tipo_leito_id
+  LEFT JOIN app.convenio_acomodacao cv ON cv.id = r.convenio_id
   LEFT JOIN app.leito l ON l.id = r.leito_id
   LEFT JOIN app.usuario u ON u.id = r.criado_por
   ORDER BY r.prioridade NULLS LAST, r.criado_em DESC
@@ -23,8 +23,8 @@ export const RESERVA_POR_ID_SQL = `
          r.leito_associado_em, r.atendida_em, r.cancelada_em, r.motivo_cancelamento
   FROM app.reserva r
   JOIN app.setor s ON s.id = r.setor_origem_id
-  JOIN app.tipo_leito t ON t.id = r.tipo_leito_id
-  JOIN app.convenio_acomodacao cv ON cv.id = r.convenio_id
+  LEFT JOIN app.tipo_leito t ON t.id = r.tipo_leito_id
+  LEFT JOIN app.convenio_acomodacao cv ON cv.id = r.convenio_id
   LEFT JOIN app.leito l ON l.id = r.leito_id
   LEFT JOIN app.usuario u ON u.id = r.criado_por
   WHERE r.id = $1
