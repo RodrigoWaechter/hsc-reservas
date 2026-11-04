@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { BedDouble, Building2, ClipboardList, History, IdCard, LayoutGrid, ListChecks, LogOut, Menu, MonitorPlay, QrCode, Settings2, UserCog, X } from 'lucide-react';
+import { BedDouble, Building2, ClipboardList, History, IdCard, LayoutGrid, ListChecks, LogOut, Menu, MonitorPlay, QrCode, Settings2, Timer, Tv, UserCog, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth';
@@ -16,21 +16,24 @@ interface ItemNavegacao {
   perfis: PerfilLista[];
 }
 
-type PerfilLista = 'ADMIN' | 'NIR' | 'SETOR' | 'CAMAREIRA' | 'HIGIENIZACAO';
+type PerfilLista = 'ADMIN' | 'NIR' | 'SETOR' | 'CAMAREIRA' | 'HIGIENIZACAO' | 'GESTAO_HIGIENIZACAO';
 
 const ITENS: ItemNavegacao[] = [
-  { para: '/', rotulo: 'Início', icone: LayoutGrid, perfis: ['ADMIN', 'NIR', 'SETOR', 'CAMAREIRA', 'HIGIENIZACAO'] },
+  { para: '/', rotulo: 'Início', icone: LayoutGrid, perfis: ['ADMIN', 'NIR', 'SETOR', 'CAMAREIRA', 'HIGIENIZACAO', 'GESTAO_HIGIENIZACAO'] },
   { para: '/painel', rotulo: 'Painel de reservas', icone: ClipboardList, perfis: ['NIR', 'ADMIN'] },
   { para: '/consultas', rotulo: 'Consulta de leitos', icone: BedDouble, perfis: ['NIR', 'ADMIN'] },
   { para: '/historico', rotulo: 'Histórico', icone: History, perfis: ['NIR', 'ADMIN'] },
   { para: '/fila', rotulo: 'Fila de trabalho', icone: ListChecks, perfis: ['NIR', 'ADMIN'] },
   { para: '/reservas', rotulo: 'Minhas reservas', icone: ClipboardList, perfis: ['SETOR'] },
   { para: '/vestir', rotulo: 'Vestir leito', icone: BedDouble, perfis: ['CAMAREIRA'] },
+  { para: '/situacao-leitos', rotulo: 'Situação dos leitos', icone: ListChecks, perfis: ['CAMAREIRA', 'GESTAO_HIGIENIZACAO', 'ADMIN'] },
+  { para: '/tv/leitos', rotulo: 'Modo TV dos leitos', icone: Tv, perfis: ['GESTAO_HIGIENIZACAO', 'ADMIN'] },
   { para: '/carrinho', rotulo: 'Carrinho de higienização', icone: MonitorPlay, perfis: ['HIGIENIZACAO'] },
   { para: '/cadastros/leitos', rotulo: 'Leitos', icone: BedDouble, perfis: ['ADMIN'] },
   { para: '/cadastros/setores', rotulo: 'Setores', icone: Building2, perfis: ['ADMIN'] },
   { para: '/cadastros/usuarios', rotulo: 'Usuários', icone: UserCog, perfis: ['ADMIN'] },
-  { para: '/cadastros/colaboradoras', rotulo: 'Colaboradoras', icone: IdCard, perfis: ['ADMIN'] },
+  { para: '/cadastros/colaboradoras', rotulo: 'Colaboradoras', icone: IdCard, perfis: ['ADMIN', 'GESTAO_HIGIENIZACAO'] },
+  { para: '/metas', rotulo: 'Metas de tempo', icone: Timer, perfis: ['ADMIN', 'GESTAO_HIGIENIZACAO'] },
   { para: '/cadastros/listas', rotulo: 'Listas de apoio', icone: Settings2, perfis: ['ADMIN'] },
   { para: '/cadastros/etiquetas', rotulo: 'Etiquetas QR', icone: QrCode, perfis: ['ADMIN'] },
 ];

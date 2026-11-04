@@ -24,7 +24,11 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION app.resolver_colaborador_por_token(p_ref text)
+DROP FUNCTION IF EXISTS app.resolver_colaborador_por_token(text);
+CREATE OR REPLACE FUNCTION app.resolver_colaborador_por_token(
+  p_ref text,
+  p_funcao app.colaborador_funcao DEFAULT NULL
+)
 RETURNS app.colaborador_higienizacao
 LANGUAGE plpgsql
 STABLE
@@ -39,8 +43,23 @@ BEGIN
   IF NOT c.ativo THEN
     RAISE EXCEPTION 'COLABORADORA_INATIVA: crachá desativado, procure o responsável';
   END IF;
+  IF p_funcao IS NOT NULL AND c.funcao <> p_funcao THEN
+    RAISE EXCEPTION 'CRACHA_OUTRA_FUNCAO: este crachá é de %, não de %',
+      CASE c.funcao WHEN 'CAMAREIRA' THEN 'camareira' ELSE 'higienização' END,
+      CASE p_funcao WHEN 'CAMAREIRA' THEN 'camareira' ELSE 'higienização' END;
+  END IF;
   RETURN c;
 END;
+$$;
+
+CREATE OR REPLACE FUNCTION app.nome_colaboradora(p_id uuid)
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = app, pg_temp
+AS $$
+  SELECT nome FROM app.colaborador_higienizacao WHERE id = p_id;
 $$;
 
 CREATE OR REPLACE FUNCTION app.reserva_aberta_do_leito(p_leito_id uuid)
@@ -73,7 +92,7 @@ DECLARE
 BEGIN
   PERFORM app.exigir_perfil('HIGIENIZACAO');
 
-  c := app.resolver_colaborador_por_token(p_colaborador_ref);
+  c := app.resolver_colaborador_por_token(p_colaborador_ref, 'HIGIENIZACAO');
   l := app.resolver_leito_por_ref(p_leito_ref);
   IF NOT l.ativo THEN
     RAISE EXCEPTION 'LEITO_INATIVO: leito desativado';
@@ -144,7 +163,7 @@ DECLARE
 BEGIN
   PERFORM app.exigir_perfil('HIGIENIZACAO');
 
-  c := app.resolver_colaborador_por_token(p_colaborador_ref);
+  c := app.resolver_colaborador_por_token(p_colaborador_ref, 'HIGIENIZACAO');
   l := app.resolver_leito_por_ref(p_leito_ref);
   IF NOT l.ativo THEN
     RAISE EXCEPTION 'LEITO_INATIVO: leito desativado';
@@ -187,8 +206,10 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS app.iniciar_vestir(text, boolean);
 CREATE OR REPLACE FUNCTION app.iniciar_vestir(
   p_leito_ref text,
+  p_colaborador_ref text,
   p_entrada_manual boolean DEFAULT false
 )
 RETURNS jsonb
@@ -198,12 +219,14 @@ SET search_path = app, pg_temp
 AS $$
 DECLARE
   l app.leito%ROWTYPE;
+  c app.colaborador_higienizacao%ROWTYPE;
   v_aberta uuid;
   v_reserva uuid;
   v_exec uuid;
 BEGIN
   PERFORM app.exigir_perfil('CAMAREIRA');
 
+  c := app.resolver_colaborador_por_token(p_colaborador_ref, 'CAMAREIRA');
   l := app.resolver_leito_por_ref(p_leito_ref);
   IF NOT l.ativo THEN
     RAISE EXCEPTION 'LEITO_INATIVO: leito desativado';
@@ -219,27 +242,113 @@ BEGIN
 
   v_reserva := app.reserva_aberta_do_leito(l.id);
 
-  INSERT INTO app.execucao (leito_id, reserva_id, etapa, inicio_em, inicio_por, entrada_manual)
-  VALUES (l.id, v_reserva, 'VESTIR', now(), app.current_user_id(), COALESCE(p_entrada_manual, false))
+  INSERT INTO app.execucao (
+    leito_id, reserva_id, etapa, inicio_em, inicio_por, inicio_colaborador_id, entrada_manual
+  )
+  VALUES (
+    l.id, v_reserva, 'VESTIR', now(), app.current_user_id(), c.id,
+    COALESCE(p_entrada_manual, false)
+  )
   RETURNING id INTO v_exec;
 
   UPDATE app.leito
   SET estado = 'EM_ARRUMACAO',
       estado_atualizado_em = now(),
       estado_atualizado_por = app.current_user_id(),
-      estado_atualizado_colaborador_id = NULL
+      estado_atualizado_colaborador_id = c.id
   WHERE id = l.id;
 
-  PERFORM app.gravar_historico('LEITO', l.id, 'INICIO_VESTIR', 'LIMPO', 'EM_ARRUMACAO');
+  PERFORM app.gravar_historico('LEITO', l.id, 'INICIO_VESTIR', 'LIMPO', 'EM_ARRUMACAO',
+    NULL, NULL, c.id);
   PERFORM app.gravar_historico('EXECUCAO', v_exec, 'INICIADA', NULL, NULL,
     jsonb_build_object('etapa', 'VESTIR', 'leito', l.identificacao, 'entrada_manual',
-      COALESCE(p_entrada_manual, false)));
+      COALESCE(p_entrada_manual, false)), NULL, c.id);
 
-  RETURN jsonb_build_object('leito_id', l.id, 'identificacao', l.identificacao, 'reserva_id', v_reserva);
+  RETURN jsonb_build_object('leito_id', l.id, 'identificacao', l.identificacao,
+    'reserva_id', v_reserva, 'colaboradora', c.nome);
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION app.finalizar_vestir(p_leito_ref text)
+CREATE OR REPLACE FUNCTION app.tipo_ultima_limpeza(p_leito_id uuid, p_ate timestamptz DEFAULT now())
+RETURNS app.tipo_limpeza
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = app, pg_temp
+AS $$
+  SELECT x.tipo_limpeza FROM app.execucao x
+  WHERE x.leito_id = p_leito_id AND x.etapa = 'LIMPEZA'
+    AND x.fim_em IS NOT NULL AND x.fim_em <= p_ate
+  ORDER BY x.fim_em DESC
+  LIMIT 1;
+$$;
+
+CREATE OR REPLACE FUNCTION app.modelo_checklist_vestir(p_leito_id uuid, p_ate timestamptz)
+RETURNS app.checklist_modelo
+LANGUAGE sql
+STABLE
+SET search_path = app, pg_temp
+AS $$
+  SELECT CASE
+    WHEN app.tipo_ultima_limpeza(p_leito_id, p_ate) IN ('TERMINAL_PARCIAL', 'TERMINAL_COMPLETA')
+      THEN 'TERMINAL'::app.checklist_modelo
+    ELSE 'LEITO'::app.checklist_modelo
+  END;
+$$;
+
+CREATE OR REPLACE FUNCTION app.codigo_documento_checklist(p_modelo app.checklist_modelo)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+AS $$
+  SELECT CASE p_modelo WHEN 'TERMINAL' THEN 'FRM.8.22.02.003' ELSE 'FRM.8.22.02.004' END;
+$$;
+
+CREATE OR REPLACE FUNCTION app.checklist_do_vestir(p_leito_ref text)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = app, pg_temp
+AS $$
+DECLARE
+  l app.leito%ROWTYPE;
+  e app.execucao%ROWTYPE;
+  v_modelo app.checklist_modelo;
+BEGIN
+  PERFORM app.exigir_perfil('CAMAREIRA');
+
+  l := app.resolver_leito_por_ref(p_leito_ref);
+  SELECT * INTO e FROM app.execucao
+  WHERE leito_id = l.id AND etapa = 'VESTIR' AND fim_em IS NULL
+  LIMIT 1;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ETAPA_FORA_DE_ORDEM: não há vestir em andamento neste leito (RN11)';
+  END IF;
+
+  v_modelo := app.modelo_checklist_vestir(l.id, e.inicio_em);
+
+  RETURN jsonb_build_object(
+    'leito', l.identificacao,
+    'modelo', v_modelo,
+    'codigo_documento', app.codigo_documento_checklist(v_modelo),
+    'itens', (
+      SELECT coalesce(jsonb_agg(jsonb_build_object(
+        'ordem', i.ordem, 'grupo', i.grupo, 'descricao', i.descricao) ORDER BY i.ordem), '[]'::jsonb)
+      FROM app.checklist_item i
+      WHERE i.modelo = v_modelo AND i.ativo
+    )
+  );
+END;
+$$;
+
+DROP FUNCTION IF EXISTS app.finalizar_vestir(text);
+DROP FUNCTION IF EXISTS app.finalizar_vestir(text, jsonb);
+CREATE OR REPLACE FUNCTION app.finalizar_vestir(
+  p_leito_ref text,
+  p_colaborador_ref text,
+  p_checklist jsonb
+)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -247,10 +356,19 @@ SET search_path = app, pg_temp
 AS $$
 DECLARE
   l app.leito%ROWTYPE;
+  c app.colaborador_higienizacao%ROWTYPE;
   e app.execucao%ROWTYPE;
+  v_modelo app.checklist_modelo;
+  v_checklist uuid;
+  v_respostas jsonb;
+  v_esperados integer;
+  v_validos integer;
+  v_nao_conformes integer;
+  v_manutencao integer;
 BEGIN
   PERFORM app.exigir_perfil('CAMAREIRA');
 
+  c := app.resolver_colaborador_por_token(p_colaborador_ref, 'CAMAREIRA');
   l := app.resolver_leito_por_ref(p_leito_ref);
   IF NOT l.ativo THEN
     RAISE EXCEPTION 'LEITO_INATIVO: leito desativado';
@@ -262,30 +380,76 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'ETAPA_FORA_DE_ORDEM: não há vestir em andamento neste leito (RN11)';
   END IF;
-  IF e.inicio_por <> app.current_user_id() THEN
+  IF (e.inicio_colaborador_id IS NOT NULL AND e.inicio_colaborador_id <> c.id)
+     OR (e.inicio_colaborador_id IS NULL AND e.inicio_por <> app.current_user_id()) THEN
     RAISE EXCEPTION 'OPERADORA_DIFERENTE: o fim deve ser registrado por quem iniciou (RN11)';
   END IF;
 
+  v_respostas := p_checklist -> 'respostas';
+  IF v_respostas IS NULL OR jsonb_typeof(v_respostas) <> 'array' THEN
+    RAISE EXCEPTION 'CHECKLIST_OBRIGATORIO: preencha o checklist antes de entregar o leito';
+  END IF;
+
+  v_modelo := app.modelo_checklist_vestir(l.id, e.inicio_em);
+
+  SELECT count(*) INTO v_esperados
+  FROM app.checklist_item WHERE modelo = v_modelo AND ativo;
+
+  SELECT count(DISTINCT i.ordem) INTO v_validos
+  FROM jsonb_array_elements(v_respostas) r
+  JOIN app.checklist_item i
+    ON i.modelo = v_modelo AND i.ativo AND i.ordem = (r ->> 'ordem')::smallint
+  WHERE jsonb_typeof(r -> 'conforme') = 'boolean';
+
+  IF v_validos <> v_esperados OR jsonb_array_length(v_respostas) <> v_esperados THEN
+    RAISE EXCEPTION 'CHECKLIST_INCOMPLETO: responda todos os % itens do checklist', v_esperados;
+  END IF;
+
   UPDATE app.execucao
-  SET fim_em = now(), fim_por = app.current_user_id()
+  SET fim_em = now(), fim_por = app.current_user_id(), fim_colaborador_id = c.id
   WHERE id = e.id;
+
+  INSERT INTO app.checklist (execucao_id, modelo, codigo_documento, observacao, preenchido_por,
+                             preenchido_colaborador_id)
+  VALUES (e.id, v_modelo, app.codigo_documento_checklist(v_modelo),
+          NULLIF(trim(p_checklist ->> 'observacao'), ''), app.current_user_id(), c.id)
+  RETURNING id INTO v_checklist;
+
+  INSERT INTO app.checklist_resposta
+    (checklist_id, item_ordem, grupo, descricao, conforme, manutencao, observacao)
+  SELECT v_checklist, i.ordem, i.grupo, i.descricao,
+         (r ->> 'conforme')::boolean,
+         coalesce((r ->> 'manutencao')::boolean, false),
+         NULLIF(trim(r ->> 'observacao'), '')
+  FROM jsonb_array_elements(v_respostas) r
+  JOIN app.checklist_item i
+    ON i.modelo = v_modelo AND i.ativo AND i.ordem = (r ->> 'ordem')::smallint;
+
+  SELECT count(*) FILTER (WHERE NOT conforme), count(*) FILTER (WHERE manutencao)
+  INTO v_nao_conformes, v_manutencao
+  FROM app.checklist_resposta WHERE checklist_id = v_checklist;
 
   UPDATE app.leito
   SET estado = 'PRONTO',
       estado_atualizado_em = now(),
       estado_atualizado_por = app.current_user_id(),
-      estado_atualizado_colaborador_id = NULL
+      estado_atualizado_colaborador_id = c.id
   WHERE id = l.id;
 
-  PERFORM app.gravar_historico('LEITO', l.id, 'FIM_VESTIR', 'EM_ARRUMACAO', 'PRONTO');
+  PERFORM app.gravar_historico('LEITO', l.id, 'FIM_VESTIR', 'EM_ARRUMACAO', 'PRONTO',
+    NULL, NULL, c.id);
   PERFORM app.gravar_historico('EXECUCAO', e.id, 'FINALIZADA', NULL, NULL,
-    jsonb_build_object('etapa', 'VESTIR', 'leito', l.identificacao));
+    jsonb_build_object('etapa', 'VESTIR', 'leito', l.identificacao,
+      'checklist', v_modelo, 'nao_conformes', v_nao_conformes, 'manutencao', v_manutencao),
+    NULL, c.id);
 
   IF e.reserva_id IS NOT NULL THEN
     PERFORM app.atender_reserva(e.reserva_id, l.id);
   END IF;
 
-  RETURN jsonb_build_object('leito_id', l.id, 'identificacao', l.identificacao, 'reserva_id', e.reserva_id);
+  RETURN jsonb_build_object('leito_id', l.id, 'identificacao', l.identificacao,
+    'reserva_id', e.reserva_id, 'checklist_id', v_checklist,
+    'nao_conformes', v_nao_conformes, 'manutencao', v_manutencao);
 END;
 $$;
 

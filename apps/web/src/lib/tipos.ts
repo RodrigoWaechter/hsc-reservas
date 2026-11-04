@@ -1,4 +1,12 @@
-export type Perfil = 'ADMIN' | 'NIR' | 'SETOR' | 'CAMAREIRA' | 'HIGIENIZACAO';
+export type Perfil =
+  'ADMIN' | 'NIR' | 'SETOR' | 'CAMAREIRA' | 'HIGIENIZACAO' | 'GESTAO_HIGIENIZACAO';
+
+export type FuncaoColaboradora = 'HIGIENIZACAO' | 'CAMAREIRA';
+
+export const FUNCOES_COLABORADORA: Record<FuncaoColaboradora, string> = {
+  HIGIENIZACAO: 'Higienização',
+  CAMAREIRA: 'Camareira',
+};
 
 export interface UsuarioLogado {
   id: string;
@@ -51,6 +59,7 @@ export interface Colaboradora {
   nome: string;
   matricula: string | null;
   qrToken: string;
+  funcao: FuncaoColaboradora;
   ativo: boolean;
   criado_em: string;
 }
@@ -104,6 +113,7 @@ export const PERFIS: { valor: Perfil; rotulo: string }[] = [
   { valor: 'SETOR', rotulo: 'Setor' },
   { valor: 'CAMAREIRA', rotulo: 'Camareira' },
   { valor: 'HIGIENIZACAO', rotulo: 'Higienização (carrinho)' },
+  { valor: 'GESTAO_HIGIENIZACAO', rotulo: 'Gestão da higienização' },
 ];
 
 export const ESTADOS_LEITO: Record<string, string> = {
@@ -148,6 +158,28 @@ export interface ItemFila {
   tipo_leito: string | null;
 }
 
+export interface SituacaoLeito {
+  leito_id: string;
+  leito: string;
+  setor_id: string;
+  setor: string;
+  descricao_acomodacao: string | null;
+  estado: 'SUJO' | 'EM_LIMPEZA' | 'LIMPO' | 'EM_ARRUMACAO' | 'PRONTO';
+  estado_atualizado_em: string | null;
+  reserva_id: string | null;
+  prioridade: number | null;
+  isolamento: string | null;
+  reserva_observacao: string | null;
+  tipo_leito: string | null;
+  convenio: string | null;
+  origem: string | null;
+  etapa_aberta: 'LIMPEZA' | 'VESTIR' | null;
+  etapa_inicio_em: string | null;
+  etapa_responsavel: string | null;
+  etapa_meta_minutos: number | null;
+  ultima_limpeza_tipo: string | null;
+}
+
 export interface ExecucaoAberta {
   id: string;
   leito_id: string;
@@ -165,6 +197,7 @@ export interface ExecucaoAberta {
   inicio_colaborador_id: string | null;
   colaboradora: string | null;
   entrada_manual: boolean;
+  meta_minutos: number | null;
 }
 
 export interface ResultadoExecucao {
@@ -173,6 +206,41 @@ export interface ResultadoExecucao {
   reserva_id: string | null;
   pedir_confirmacao?: boolean;
   mensagem?: string;
+  nao_conformes?: number;
+  manutencao?: number;
+}
+
+export interface ItemChecklist {
+  ordem: number;
+  grupo: string;
+  descricao: string;
+}
+
+export interface ChecklistVestir {
+  leito: string;
+  modelo: 'LEITO' | 'TERMINAL';
+  codigo_documento: string;
+  itens: ItemChecklist[];
+}
+
+export interface RespostaChecklist {
+  ordem: number;
+  conforme: boolean | null;
+  manutencao: boolean;
+  observacao: string;
+}
+
+export interface LinhaTemposHigienizacao {
+  data: string;
+  leito: string;
+  setor: string;
+  tipo_limpeza: string | null;
+  inicio_hig: string | null;
+  termino_hig: string | null;
+  inicio_vest: string | null;
+  termino_vest: string | null;
+  meta_limpeza: number | null;
+  meta_vestir: number | null;
 }
 
 export interface HistoricoReserva {
@@ -223,8 +291,17 @@ export const ROTULOS_ACAO_ADMIN: Record<string, string> = {
   SENHA_REDEFINIDA: 'Senha redefinida (RF03)',
   SENHA_ALTERADA: 'Senha alterada (RF04)',
   COLABORADORA_SALVA: 'Colaboradora salva',
+  META_TEMPO_SALVA: 'Meta de tempo alterada',
   TIPO_LEITO_SALVO: 'Tipo de leito salvo',
   CONVENIO_SALVO: 'Convênio salvo',
   LEITO_SALVO: 'Leito salvo',
   QR_REEMITIDO: 'QR reemitido (RF12)',
 };
+
+export interface MetaTempo {
+  tipo_limpeza: 'LEITO' | 'TERMINAL_PARCIAL' | 'TERMINAL_COMPLETA';
+  minutos_limpeza: number | null;
+  minutos_vestir: number | null;
+  atualizado_em: string | null;
+  atualizado_por_nome: string | null;
+}

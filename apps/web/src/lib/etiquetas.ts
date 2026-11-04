@@ -194,7 +194,7 @@ export async function gerarPdfCrachas(colaboradoras: Colaboradora[]): Promise<Ui
       size: 14,
       font: negrito,
     });
-    pagina.drawText('Higienização', {
+    pagina.drawText(colaboradora.funcao === 'CAMAREIRA' ? 'Camareira' : 'Higienização', {
       x: x + 20,
       y: y + CRACHA.altura - 58,
       size: 10,

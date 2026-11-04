@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Camera, Keyboard, LogOut } from 'lucide-react';
+import { Keyboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -14,17 +14,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiFetch, ErroApi } from '@/lib/api';
-import { useColaboradoras, useExecucoesAbertas } from '@/lib/dados';
+import { useExecucoesAbertas } from '@/lib/dados';
 import { LeitorQr } from '@/componentes/leitor-qr';
+import { FaixaCracha, IdentificarCracha, useCrachaSessao } from '@/componentes/identificar-cracha';
+import { CronometroMeta } from '@/componentes/cronometro-meta';
 import { normalizarCodigo, resolverAcaoCarrinho } from '@/lib/logica-carrinho';
 import { tocarBip, tocarErro, tocarSucesso } from '@/lib/som';
-import { TIPOS_LIMPEZA, type ResultadoExecucao } from '@/lib/tipos';
-
-interface Cracha {
-  id: string;
-  nome: string;
-  qrToken: string;
-}
+import { TIPOS_LIMPEZA, type ExecucaoAberta, type ResultadoExecucao } from '@/lib/tipos';
 
 type TipoLimpeza = 'LEITO' | 'TERMINAL_PARCIAL' | 'TERMINAL_COMPLETA';
 
@@ -33,36 +29,15 @@ type Painel =
   | { tipo: 'sucesso'; titulo: string; detalhe: string; chave: number }
   | { tipo: 'erro'; mensagem: string; chave: number };
 
-const CHAVE_CRACHA = 'hsc.carrinho.cracha';
-
-function lerCracha(): Cracha | null {
-  try {
-    const bruto = sessionStorage.getItem(CHAVE_CRACHA);
-    return bruto ? (JSON.parse(bruto) as Cracha) : null;
-  } catch {
-    return null;
-  }
-}
-
-function guardarCracha(cracha: Cracha | null): void {
-  try {
-    if (cracha) sessionStorage.setItem(CHAVE_CRACHA, JSON.stringify(cracha));
-    else sessionStorage.removeItem(CHAVE_CRACHA);
-  } catch {
-    // sem armazenamento de sessão; crachá fica só em memória
-  }
-}
-
 function mensagemDeErro(excecao: unknown): string {
   return excecao instanceof ErroApi ? excecao.mensagem : 'Falha de comunicação. Tente de novo (RF40).';
 }
 
 export function PaginaCarrinho(): ReactNode {
   const client = useQueryClient();
-  const consultaColaboradoras = useColaboradoras();
   const consultaExecucoes = useExecucoesAbertas();
 
-  const [cracha, setCracha] = useState<Cracha | null>(lerCracha);
+  const [cracha, setCracha] = useCrachaSessao('hsc.carrinho.cracha');
   const [painel, setPainel] = useState<Painel>({ tipo: 'nenhum' });
   const [confirmarLeito, setConfirmarLeito] = useState<{ leitoRef: string; mensagem: string } | null>(null);
   const [fimPendente, setFimPendente] = useState<{ leitoRef: string; identificacao: string } | null>(null);
@@ -163,85 +138,36 @@ export function PaginaCarrinho(): ReactNode {
 
   function aoLer(texto: string): void {
     if (ocupado) return;
-    if (!cracha) {
-      const encontrada = (consultaColaboradoras.data ?? []).find((c) => c.qrToken === texto && c.ativo);
-      if (!encontrada) {
-        tocarErro();
-        setPainel({ tipo: 'erro', mensagem: 'Crachá não reconhecido. Leia o QR pessoal (RF40).', chave: Date.now() });
-        return;
-      }
-      const novo: Cracha = { id: encontrada.id, nome: encontrada.nome, qrToken: encontrada.qrToken };
-      setCracha(novo);
-      guardarCracha(novo);
-      tocarSucesso();
-      return;
-    }
     void processarLeito(texto, false);
   }
 
   if (!cracha) {
-    return (
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-        <div className="rounded-xl border bg-card p-4 text-center">
-          <p className="text-lg font-semibold">Leia seu crachá</p>
-          <p className="text-sm text-muted-foreground">QR pessoal da higienizadora (RF33/RF38).</p>
-        </div>
-        <LeitorQr ativo onResult={aoLer} legenda="Aponte para o crachá" />
-        {(consultaColaboradoras.data ?? []).filter((c) => c.ativo).length > 0 && (
-          <div className="rounded-xl border bg-card p-4">
-            <p className="mb-2 flex items-center gap-2 text-sm font-medium">
-              <Camera className="size-4" />
-              Sem câmera? Toque no seu nome:
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {(consultaColaboradoras.data ?? [])
-                .filter((c) => c.ativo)
-                .map((c) => (
-                  <Button
-                    key={c.id}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => aoLer(c.qrToken)}
-                  >
-                    {c.nome}
-                  </Button>
-                ))}
-            </div>
-          </div>
-        )}
-        <PainelResultado painel={painel} aoFechar={() => setPainel({ tipo: 'nenhum' })} />
-      </div>
-    );
+    return <IdentificarCracha funcao="HIGIENIZACAO" aoIdentificar={setCracha} />;
   }
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-      <div className="flex items-center justify-between rounded-xl border bg-card p-3">
-        <div>
-          <p className="font-semibold leading-tight">{cracha.nome}</p>
-          <p className="text-xs text-muted-foreground">Crachá lido — aponte para o QR do leito</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => setManualAberto(true)}>
-            <Keyboard className="size-4" />
-            Digitar
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            title="Trocar de crachá / encerrar"
-            onClick={() => {
-              setCracha(null);
-              guardarCracha(null);
-              setPainel({ tipo: 'nenhum' });
-            }}
-          >
-            <LogOut className="size-4" />
-          </Button>
-        </div>
-      </div>
+      <FaixaCracha
+        cracha={cracha}
+        legenda="Crachá lido — aponte para o QR do leito"
+        aoTrocar={() => {
+          setCracha(null);
+          setPainel({ tipo: 'nenhum' });
+        }}
+      >
+        <Button variant="outline" size="sm" onClick={() => setManualAberto(true)}>
+          <Keyboard className="size-4" />
+          Digitar
+        </Button>
+      </FaixaCracha>
 
       <LeitorQr ativo onResult={aoLer} legenda="QR do leito" />
+
+      <MinhasLimpezas
+        execucoes={(consultaExecucoes.data ?? []).filter(
+          (e) => e.etapa === 'LIMPEZA' && e.inicio_colaborador_id === cracha.id,
+        )}
+      />
 
       {fimPendente && (
         <div className="flex flex-col gap-2 rounded-xl border-2 border-blue-600 bg-blue-50 p-4 dark:bg-blue-950/40">
@@ -329,6 +255,23 @@ export function PaginaCarrinho(): ReactNode {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function MinhasLimpezas({ execucoes }: { execucoes: ExecucaoAberta[] }): ReactNode {
+  if (execucoes.length === 0) return null;
+  return (
+    <div className="rounded-xl border bg-card p-3">
+      <p className="mb-2 text-sm font-medium">Suas limpezas em andamento</p>
+      <div className="flex flex-col gap-2">
+        {execucoes.map((e) => (
+          <div key={e.id} className="flex items-center justify-between gap-2">
+            <span className="text-lg font-bold">{e.leito}</span>
+            <CronometroMeta inicio={e.inicio_em} metaMinutos={e.meta_minutos} tamanho="grande" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,27 +1,45 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { BedDouble } from 'lucide-react';
+import { Keyboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { DialogoChecklistVestir, type ChecklistPreenchido } from '@/componentes/checklist-vestir';
+import { CronometroMeta } from '@/componentes/cronometro-meta';
+import { FaixaCracha, IdentificarCracha, useCrachaSessao } from '@/componentes/identificar-cracha';
+import { LeitorQr } from '@/componentes/leitor-qr';
 import { apiFetch, ErroApi } from '@/lib/api';
 import { useExecucoesAbertas, useFila } from '@/lib/dados';
-import { formatarDecorrido } from '@/lib/decorrido';
-import { useTick } from '@/lib/tique';
-import { tocarLeitoPronto, tocarSucesso } from '@/lib/som';
-import { ROTULO_PRIORIDADE, type ResultadoExecucao } from '@/lib/tipos';
+import { normalizarCodigo } from '@/lib/logica-carrinho';
+import { tocarBip, tocarErro, tocarLeitoPronto, tocarSucesso } from '@/lib/som';
+import type { ResultadoExecucao } from '@/lib/tipos';
 
 export function PaginaVestir(): ReactNode {
   const client = useQueryClient();
   const consultaFila = useFila();
   const consultaExecucoes = useExecucoesAbertas();
-  useTick(30000);
+  const [cracha, setCracha] = useCrachaSessao('hsc.vestir.cracha');
+  const [manualAberto, setManualAberto] = useState(false);
+  const [manualRef, setManualRef] = useState('');
 
   const [ocupado, setOcupado] = useState(false);
+  const [checklistDe, setChecklistDe] = useState<{
+    leitoToken: string;
+    leito: string;
+    nome_paciente: string | null;
+  } | null>(null);
+  const fecharChecklist = useCallback(() => setChecklistDe(null), []);
 
-  const agora = new Date();
   const aVestir = (consultaFila.data ?? [])
     .filter((i) => i.estado === 'LIMPO')
     .sort(
@@ -41,35 +59,55 @@ export function PaginaVestir(): ReactNode {
     void client.invalidateQueries({ queryKey: ['reservas'] });
   }
 
-  async function iniciarVestir(leitoToken: string, leito: string): Promise<void> {
+  async function iniciarVestir(leitoToken: string, leito: string, manual = false): Promise<void> {
+    if (!cracha) return;
     setOcupado(true);
     try {
       await apiFetch('/execucoes/vestir', {
         method: 'POST',
-        body: JSON.stringify({ leitoRef: leitoToken, manual: false }),
+        body: JSON.stringify({
+          leitoRef: leitoToken,
+          colaboradorToken: cracha.qrToken,
+          manual,
+        }),
       });
       tocarSucesso();
       toast.success(`Vestir iniciado no leito ${leito} (RF35).`);
       invalidar();
     } catch (excecao) {
+      tocarErro();
       toast.error(excecao instanceof ErroApi ? excecao.mensagem : 'Falha ao iniciar o vestir.');
     } finally {
       setOcupado(false);
     }
   }
 
-  async function finalizarVestir(exec: {
-    leitoToken: string;
-    leito: string;
-    nome_paciente: string | null;
-  }): Promise<void> {
+  async function finalizarVestir(
+    exec: {
+      leitoToken: string;
+      leito: string;
+      nome_paciente: string | null;
+    },
+    checklist: ChecklistPreenchido,
+  ): Promise<void> {
+    if (!cracha) return;
     setOcupado(true);
     try {
       const r = await apiFetch<ResultadoExecucao>('/execucoes/vestir/fim', {
         method: 'POST',
-        body: JSON.stringify({ leitoRef: exec.leitoToken }),
+        body: JSON.stringify({
+          leitoRef: exec.leitoToken,
+          colaboradorToken: cracha.qrToken,
+          checklist,
+        }),
       });
+      setChecklistDe(null);
       invalidar();
+      if (r.manutencao) {
+        toast.warning(
+          `Checklist registrado com ${r.manutencao} ${r.manutencao === 1 ? 'item' : 'itens'} para manutenção.`,
+        );
+      }
       if (r.reserva_id) {
         tocarLeitoPronto();
         toast.success(
@@ -88,134 +126,143 @@ export function PaginaVestir(): ReactNode {
     }
   }
 
+  function ehMeu(exec: { inicio_colaborador_id: string | null }): boolean {
+    return exec.inicio_colaborador_id === null || exec.inicio_colaborador_id === cracha?.id;
+  }
+
+  function aoLerLeito(texto: string, manual = false): void {
+    if (ocupado) return;
+    tocarBip();
+    const codigo = normalizarCodigo(texto);
+    const exec = emArrumacao.find((e) => e.leitoToken === texto || e.leito === codigo);
+    if (exec) {
+      if (!ehMeu(exec)) {
+        tocarErro();
+        toast.error(
+          `Vestir do leito ${exec.leito} em andamento por ${exec.colaboradora ?? 'outra camareira'}; quem iniciou finaliza (RN11).`,
+        );
+        return;
+      }
+      setChecklistDe({
+        leitoToken: exec.leitoToken,
+        leito: exec.leito,
+        nome_paciente: exec.nome_paciente,
+      });
+      return;
+    }
+    const item = aVestir.find((i) => i.leito_token === texto || i.leito === codigo);
+    if (item) {
+      void iniciarVestir(item.leito_token, item.leito, manual);
+      return;
+    }
+    void iniciarVestir(texto, codigo, manual);
+  }
+
+  if (!cracha) {
+    return <IdentificarCracha funcao="CAMAREIRA" aoIdentificar={setCracha} />;
+  }
+
+  const meus = emArrumacao.filter((e) => e.inicio_colaborador_id === cracha.id);
+
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-4">
-        <h1 className="text-xl font-semibold">Vestir leito</h1>
-        <p className="text-sm text-muted-foreground">
-          Fila de vestir em tempo real (RF32): inicie nos leitos Limpos e finalize na arrumação
-          (RF35/RF36).
-        </p>
+    <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+      <div className="flex flex-col gap-3">
+        <div>
+          <h1 className="text-xl font-semibold">Vestir leito</h1>
+          <p className="text-sm text-muted-foreground">
+            Leia o QR do leito para iniciar e, ao terminar, leia de novo e preencha o checklist
+            antes de entregar o leito (RF35/RF36). Os leitos a vestir aparecem em Situação dos
+            leitos.
+          </p>
+        </div>
+        <FaixaCracha
+          cracha={cracha}
+          legenda="Crachá lido"
+          aoTrocar={() => {
+            setCracha(null);
+            setChecklistDe(null);
+          }}
+        >
+          <Button variant="outline" size="sm" onClick={() => setManualAberto(true)}>
+            <Keyboard className="size-4" />
+            Digitar
+          </Button>
+        </FaixaCracha>
+        <div>
+          <LeitorQr
+            ativo={!checklistDe && !manualAberto && !ocupado}
+            onResult={(texto) => aoLerLeito(texto)}
+            legenda="QR do leito"
+          />
+          <p className="mt-1 text-center text-xs text-muted-foreground">
+            Leito Limpo: inicia o vestir. Leito em arrumação: abre o checklist para finalizar.
+          </p>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">
-              A vestir{' '}
-              <span className="text-sm font-normal text-muted-foreground">({aVestir.length})</span>
-            </CardTitle>
-            <CardDescription>
-              Leitos limpos aguardando arrumação; com reserva têm prioridade
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
-            {aVestir.map((item) => (
-              <div
-                key={item.leito_id}
-                className="flex flex-wrap items-center gap-2 rounded-md border p-3"
-              >
-                <div className="min-w-0">
-                  <p className="font-medium">
-                    {item.leito}
-                    <span className="ml-2 text-sm text-muted-foreground">{item.setor}</span>
-                  </p>
-                  {item.reserva_id ? (
-                    <p className="text-sm">
-                      {item.nome_paciente ?? '—'}
-                      {item.atendimento ? ` (${item.atendimento})` : ''}
-                      {item.isolamento ? ` · ${item.isolamento}` : ''}
-                    </p>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      Sem reserva — ficará Pronto (antecipado)
-                    </p>
-                  )}
-                </div>
-                <div className="ml-auto flex items-center gap-2">
-                  {item.prioridade !== null && (
-                    <Badge variant="outline">
-                      {ROTULO_PRIORIDADE[item.prioridade] ?? `P${item.prioridade}`}
-                    </Badge>
-                  )}
-                  <Button
-                    size="sm"
-                    disabled={ocupado}
-                    onClick={() => void iniciarVestir(item.leito_token, item.leito)}
-                  >
-                    <BedDouble className="size-4" />
-                    Iniciar vestir
-                  </Button>
-                </div>
+      {meus.length > 0 && (
+        <div className="mx-auto w-full max-w-md rounded-xl border bg-card p-3">
+          <p className="mb-2 text-sm font-medium">Seus vestires em andamento</p>
+          <div className="flex flex-col gap-2">
+            {meus.map((e) => (
+              <div key={e.id} className="flex items-center justify-between gap-2">
+                <span className="text-lg font-bold">{e.leito}</span>
+                <CronometroMeta
+                  inicio={e.inicio_em}
+                  metaMinutos={e.meta_minutos}
+                  tamanho="grande"
+                />
               </div>
             ))}
-            {aVestir.length === 0 && (
-              <p className="py-2 text-center text-sm text-muted-foreground">
-                Nenhum leito limpo na fila.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">
-              Em arrumação{' '}
-              <span className="text-sm font-normal text-muted-foreground">
-                ({emArrumacao.length})
-              </span>
-            </CardTitle>
-            <CardDescription>
-              Ao finalizar: com reserva fica Atendida (RN16); sem reserva, Pronto antecipado (RF36)
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
-            {emArrumacao.map((exec) => (
-              <div
-                key={exec.id}
-                className="flex flex-wrap items-center gap-2 rounded-md border p-3"
-              >
-                <div className="min-w-0">
-                  <p className="font-medium">
-                    {exec.leito}
-                    {exec.entrada_manual && (
-                      <Badge variant="outline" className="ml-2 text-xs">
-                        Manual
-                      </Badge>
-                    )}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {exec.reserva_id
-                      ? `${exec.nome_paciente ?? '—'}${exec.atendimento ? ` (${exec.atendimento})` : ''}`
-                      : 'Sem reserva — Pronto antecipado'}
-                    {' · '}
-                    iniciado há {formatarDecorrido(exec.inicio_em, agora)}
-                  </p>
-                </div>
-                <Button
-                  className="ml-auto"
-                  size="sm"
-                  disabled={ocupado}
-                  onClick={() =>
-                    void finalizarVestir({
-                      leitoToken: exec.leitoToken,
-                      leito: exec.leito,
-                      nome_paciente: exec.nome_paciente,
-                    })
-                  }
-                >
-                  Finalizar vestir
-                </Button>
-              </div>
-            ))}
-            {emArrumacao.length === 0 && (
-              <p className="py-2 text-center text-sm text-muted-foreground">
-                Nenhum vestir em andamento.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </div>
+      )}
+      <Dialog open={manualAberto} onOpenChange={setManualAberto}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Digitar código do leito (RF37)</DialogTitle>
+            <DialogDescription>
+              Use quando o QR estiver ilegível. A entrada fica marcada como manual (RF37).
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (manualRef.trim() === '') return;
+              setManualAberto(false);
+              aoLerLeito(manualRef, true);
+              setManualRef('');
+            }}
+            className="flex flex-col gap-4"
+          >
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="vestir-manual">Identificação do leito</Label>
+              <Input
+                id="vestir-manual"
+                value={manualRef}
+                onChange={(e) => setManualRef(e.target.value)}
+                placeholder="Ex.: 405B"
+                autoFocus
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setManualAberto(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">Registrar</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      {checklistDe && (
+        <DialogoChecklistVestir
+          leitoToken={checklistDe.leitoToken}
+          leito={checklistDe.leito}
+          enviando={ocupado}
+          aoFechar={fecharChecklist}
+          aoConfirmar={(ck) => void finalizarVestir(checklistDe, ck)}
+        />
+      )}
     </div>
   );
 }

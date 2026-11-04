@@ -158,14 +158,18 @@ export function PaginaConsultas(): ReactNode {
         <div className="flex flex-col gap-2">
           <span className="text-sm text-muted-foreground">Setor</span>
           <Select
-            value={setorFiltro}
-            onValueChange={(v) => setSetorFiltro(v ?? null)}
-            items={Object.fromEntries((consultaSetores.data ?? []).map((s) => [s.id, s.nome]))}
+            value={setorFiltro ?? ''}
+            onValueChange={(v) => setSetorFiltro(v ? v : null)}
+            items={{
+              '': 'Todos os setores',
+              ...Object.fromEntries((consultaSetores.data ?? []).map((s) => [s.id, s.nome])),
+            }}
           >
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Todos os setores" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="">Todos os setores</SelectItem>
               {(consultaSetores.data ?? []).map((s) => (
                 <SelectItem key={s.id} value={s.id}>
                   {s.nome}

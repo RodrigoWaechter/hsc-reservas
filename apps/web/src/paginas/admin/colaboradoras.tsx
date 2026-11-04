@@ -26,6 +26,7 @@ import {
 import { apiFetch, ErroApi } from '@/lib/api';
 import { useColaboradoras, type Colaboradora } from '@/lib/dados';
 import { baixarPdf, gerarPdfCrachas } from '@/lib/etiquetas';
+import { FUNCOES_COLABORADORA, type FuncaoColaboradora } from '@/lib/tipos';
 
 function FormularioColaboradora({
   aberto,
@@ -40,6 +41,7 @@ function FormularioColaboradora({
   const [nome, setNome] = useState(colaboradora?.nome ?? '');
   const [matricula, setMatricula] = useState(colaboradora?.matricula ?? '');
   const [ativo, setAtivo] = useState(colaboradora?.ativo ?? true);
+  const [funcao, setFuncao] = useState<FuncaoColaboradora>(colaboradora?.funcao ?? 'HIGIENIZACAO');
   const [regenerar, setRegenerar] = useState(false);
 
   const salvar = useMutation({
@@ -47,6 +49,7 @@ function FormularioColaboradora({
       const corpo = {
         nome: nome.trim(),
         matricula: matricula.trim() === '' ? null : matricula.trim(),
+        funcao,
         ativo,
         regenerarQr: regenerar,
       };
@@ -91,6 +94,24 @@ function FormularioColaboradora({
             <Label htmlFor="col-matricula">Matrícula (opcional)</Label>
             <Input id="col-matricula" value={matricula} onChange={(e) => setMatricula(e.target.value)} />
           </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="col-funcao">Função</Label>
+            <select
+              id="col-funcao"
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+              value={funcao}
+              onChange={(e) => setFuncao(e.target.value as FuncaoColaboradora)}
+            >
+              {(Object.keys(FUNCOES_COLABORADORA) as FuncaoColaboradora[]).map((f) => (
+                <option key={f} value={f}>
+                  {FUNCOES_COLABORADORA[f]}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-muted-foreground">
+              Higienização usa o crachá no carrinho; camareira, no vestir.
+            </p>
+          </div>
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -129,7 +150,10 @@ export function PaginaColaboradoras(): ReactNode {
   const consulta = useColaboradoras();
   const [editando, setEditando] = useState<Colaboradora | null | 'novo'>(null);
 
-  const colaboradoras = consulta.data ?? [];
+  const [filtro, setFiltro] = useState<FuncaoColaboradora | 'TODAS'>('TODAS');
+  const colaboradoras = (consulta.data ?? []).filter(
+    (c) => filtro === 'TODAS' || c.funcao === filtro,
+  );
 
   async function imprimirCracha(colaboradora: Colaboradora): Promise<void> {
     try {
@@ -145,15 +169,29 @@ export function PaginaColaboradoras(): ReactNode {
     <div className="mx-auto max-w-3xl">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold">Colaboradoras de higienização</h1>
+          <h1 className="text-xl font-semibold">Colaboradoras</h1>
           <p className="text-sm text-muted-foreground">
-            Cada colaboradora tem um QR pessoal para registrar limpezas no carrinho (RF10).
+            Higienizadoras e camareiras. Cada uma tem um crachá com QR pessoal: a higienização lê no
+            carrinho e a camareira, no vestir (RF10).
           </p>
         </div>
         <Button onClick={() => setEditando('novo')}>
           <Plus className="size-4" />
           Nova colaboradora
         </Button>
+      </div>
+
+      <div className="mb-3 flex flex-wrap gap-2">
+        {(['TODAS', 'HIGIENIZACAO', 'CAMAREIRA'] as const).map((f) => (
+          <Button
+            key={f}
+            size="sm"
+            variant={filtro === f ? 'default' : 'outline'}
+            onClick={() => setFiltro(f)}
+          >
+            {f === 'TODAS' ? 'Todas' : FUNCOES_COLABORADORA[f]}
+          </Button>
+        ))}
       </div>
 
       <Card>
@@ -163,6 +201,7 @@ export function PaginaColaboradoras(): ReactNode {
               <TableRow>
                 <TableHead>Nome</TableHead>
                 <TableHead className="hidden sm:table-cell">Matrícula</TableHead>
+                <TableHead>Função</TableHead>
                 <TableHead>Situação</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
@@ -180,6 +219,7 @@ export function PaginaColaboradoras(): ReactNode {
                     </button>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">{c.matricula ?? '—'}</TableCell>
+                  <TableCell>{FUNCOES_COLABORADORA[c.funcao] ?? c.funcao}</TableCell>
                   <TableCell>
                     <Badge variant={c.ativo ? 'secondary' : 'outline'}>
                       {c.ativo ? 'Ativa' : 'Inativa'}
@@ -213,7 +253,7 @@ export function PaginaColaboradoras(): ReactNode {
               ))}
               {colaboradoras.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                  <TableCell colSpan={5} className="text-center text-muted-foreground">
                     Nenhuma colaboradora cadastrada.
                   </TableCell>
                 </TableRow>

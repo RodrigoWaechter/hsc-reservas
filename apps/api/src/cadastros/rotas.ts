@@ -21,7 +21,14 @@ const CorpoColaboradora = z.object({
   matricula: z.string().trim().nullable().optional(),
   ativo: z.boolean().nullable().optional(),
   regenerarQr: z.boolean().nullable().optional(),
+  funcao: z.enum(['HIGIENIZACAO', 'CAMAREIRA']).nullable().optional(),
 });
+
+const CorpoMeta = z.object({
+  minutosLimpeza: z.number().int().min(1).max(600),
+  minutosVestir: z.number().int().min(1).max(600),
+});
+const TipoLimpeza = z.enum(['LEITO', 'TERMINAL_PARCIAL', 'TERMINAL_COMPLETA']);
 
 function id(req: { usuario?: { id: string } }): string {
   const usuarioId = req.usuario?.id;
@@ -138,9 +145,9 @@ export default async function registrarRotasCadastros(app: FastifyInstance): Pro
 
   app.get('/colaboradoras', { preHandler: exigirAutenticacao }, async (req) => {
     return comContextoDoUsuario(id(req), async (c, ctx) => {
-      exigirPerfil(ctx, 'ADMIN', 'HIGIENIZACAO');
+      exigirPerfil(ctx, 'ADMIN', 'HIGIENIZACAO', 'CAMAREIRA', 'GESTAO_HIGIENIZACAO');
       const res = await c.query(
-        `SELECT id, nome, matricula, qr_token AS "qrToken", ativo, criado_em
+        `SELECT id, nome, matricula, qr_token AS "qrToken", ativo, funcao::text AS funcao, criado_em
          FROM app.colaborador_higienizacao ORDER BY nome`,
       );
       return res.rows;
@@ -150,13 +157,14 @@ export default async function registrarRotasCadastros(app: FastifyInstance): Pro
   app.post('/colaboradoras', { preHandler: exigirAutenticacao }, async (req) => {
     const corpo = CorpoColaboradora.parse(req.body);
     return comContextoDoUsuario(id(req), async (c, ctx) => {
-      exigirPerfil(ctx, 'ADMIN');
+      exigirPerfil(ctx, 'ADMIN', 'GESTAO_HIGIENIZACAO');
       const novoId = (await chamar(c, 'salvar_colaborador', [
         null,
         corpo.nome,
         corpo.matricula ?? null,
         corpo.ativo ?? null,
         corpo.regenerarQr ?? null,
+        corpo.funcao ?? null,
       ])) as string;
       const token = await c.query<{ qr_token: string }>(
         'SELECT qr_token FROM app.colaborador_higienizacao WHERE id = $1',
@@ -169,13 +177,14 @@ export default async function registrarRotasCadastros(app: FastifyInstance): Pro
   app.patch('/colaboradoras/:id', { preHandler: exigirAutenticacao }, async (req) => {
     const corpo = CorpoColaboradora.parse(req.body);
     return comContextoDoUsuario(id(req), async (c, ctx) => {
-      exigirPerfil(ctx, 'ADMIN');
+      exigirPerfil(ctx, 'ADMIN', 'GESTAO_HIGIENIZACAO');
       await chamar(c, 'salvar_colaborador', [
         paramId(req),
         corpo.nome,
         corpo.matricula ?? null,
         corpo.ativo ?? null,
         corpo.regenerarQr ?? null,
+        corpo.funcao ?? null,
       ]);
       let qrToken: string | undefined;
       if (corpo.regenerarQr) {
@@ -186,6 +195,29 @@ export default async function registrarRotasCadastros(app: FastifyInstance): Pro
         qrToken = token.rows[0]?.qr_token;
       }
       return { id: paramId(req), qrToken };
+    });
+  });
+
+  app.get('/metas', { preHandler: exigirAutenticacao }, async (req) => {
+    return comContextoDoUsuario(id(req), async (c) => {
+      const res = await c.query(
+        `SELECT m.tipo_limpeza::text AS tipo_limpeza, m.minutos_limpeza, m.minutos_vestir,
+                m.atualizado_em, u.nome AS atualizado_por_nome
+         FROM app.meta_tempo m
+         LEFT JOIN app.usuario u ON u.id = m.atualizado_por
+         ORDER BY m.tipo_limpeza`,
+      );
+      return res.rows;
+    });
+  });
+
+  app.put('/metas/:tipo', { preHandler: exigirAutenticacao }, async (req, reply) => {
+    const tipo = TipoLimpeza.parse((req.params as { tipo: string }).tipo);
+    const corpo = CorpoMeta.parse(req.body);
+    return comContextoDoUsuario(id(req), async (c, ctx) => {
+      exigirPerfil(ctx, 'ADMIN', 'GESTAO_HIGIENIZACAO');
+      await chamar(c, 'salvar_meta_tempo', [tipo, corpo.minutosLimpeza, corpo.minutosVestir]);
+      return reply.code(204).send();
     });
   });
 }

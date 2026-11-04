@@ -2,8 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { comContextoDoUsuario, chamar } from '../lib/contexto';
 import { ErroApp } from '../lib/erros';
-import { FILA_SQL } from '../lib/consultas';
+import { FILA_SQL, META_ETAPA_SQL } from '../lib/consultas';
 import { exigirAutenticacao, exigirPerfil } from '../auth/guardas';
+import { PERFIS_COM_DADOS_DE_PACIENTE } from '../lib/perfis';
 
 const ConsultaExecucoes = z.object({
   abertas: z.coerce.boolean().optional(),
@@ -25,7 +26,28 @@ const EntradaFimLimpeza = z.object({
 
 const EntradaVestir = z.object({
   leitoRef: z.string().trim().min(1),
+  colaboradorToken: z.string().trim().min(1),
   manual: z.boolean().optional(),
+});
+
+const RespostaChecklist = z.object({
+  ordem: z.number().int().positive(),
+  conforme: z.boolean(),
+  manutencao: z.boolean().optional(),
+  observacao: z.string().trim().max(500).nullable().optional(),
+});
+
+const EntradaFimVestir = z.object({
+  leitoRef: z.string().trim().min(1),
+  colaboradorToken: z.string().trim().min(1),
+  checklist: z.object({
+    respostas: z.array(RespostaChecklist).min(1),
+    observacao: z.string().trim().max(1000).nullable().optional(),
+  }),
+});
+
+const ConsultaChecklist = z.object({
+  leitoRef: z.string().trim().min(1),
 });
 
 const EntradaCorrecao = z.object({
@@ -55,13 +77,15 @@ export default async function registrarRotasExecucoes(app: FastifyInstance): Pro
 
   app.get('/execucoes', { preHandler: exigirAutenticacao }, async (req) => {
     const consulta = ConsultaExecucoes.parse(req.query);
-    return comContextoDoUsuario(id(req), async (c) => {
+    return comContextoDoUsuario(id(req), async (c, ctx) => {
+      exigirPerfil(ctx, ...PERFIS_COM_DADOS_DE_PACIENTE);
       const res = await c.query(
         `
         SELECT e.id, e.leito_id, l.identificacao AS leito, l.qr_token AS "leitoToken", e.reserva_id,
                r.atendimento, r.nome_paciente, e.etapa::text AS etapa, e.tipo_limpeza::text AS tipo_limpeza,
                e.inicio_em, e.fim_em, e.inicio_por, ui.nome AS inicio_por_nome,
-               e.inicio_colaborador_id, ch.nome AS colaboradora, e.entrada_manual
+               e.inicio_colaborador_id, ch.nome AS colaboradora, e.entrada_manual,
+               ${META_ETAPA_SQL} AS meta_minutos
         FROM app.execucao e
         JOIN app.leito l ON l.id = e.leito_id
         LEFT JOIN app.reserva r ON r.id = e.reserva_id
@@ -109,16 +133,32 @@ export default async function registrarRotasExecucoes(app: FastifyInstance): Pro
       exigirPerfil(ctx, 'CAMAREIRA');
       return (await chamar(c, 'iniciar_vestir', [
         corpo.leitoRef,
+        corpo.colaboradorToken,
         corpo.manual ?? false,
       ])) as Record<string, unknown>;
     });
   });
 
-  app.post('/execucoes/vestir/fim', { preHandler: exigirAutenticacao }, async (req) => {
-    const corpo = EntradaVestir.parse(req.body);
+  app.get('/execucoes/vestir/checklist', { preHandler: exigirAutenticacao }, async (req) => {
+    const consulta = ConsultaChecklist.parse(req.query);
     return comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, 'CAMAREIRA');
-      return (await chamar(c, 'finalizar_vestir', [corpo.leitoRef])) as Record<string, unknown>;
+      return (await chamar(c, 'checklist_do_vestir', [consulta.leitoRef])) as Record<
+        string,
+        unknown
+      >;
+    });
+  });
+
+  app.post('/execucoes/vestir/fim', { preHandler: exigirAutenticacao }, async (req) => {
+    const corpo = EntradaFimVestir.parse(req.body);
+    return comContextoDoUsuario(id(req), async (c, ctx) => {
+      exigirPerfil(ctx, 'CAMAREIRA');
+      return (await chamar(c, 'finalizar_vestir', [
+        corpo.leitoRef,
+        corpo.colaboradorToken,
+        JSON.stringify(corpo.checklist),
+      ])) as Record<string, unknown>;
     });
   });
 

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { BedDouble, ClipboardList, Building2, IdCard, Settings2, QrCode, MonitorPlay, UserCog, ChevronRight } from 'lucide-react';
+import { BedDouble, ClipboardList, ListChecks, Building2, IdCard, Settings2, QrCode, MonitorPlay, UserCog, ChevronRight, Timer, Tv } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import type { Perfil } from '@/lib/tipos';
 
@@ -67,6 +67,41 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
         descricao: 'Fila de vestir: inicie e finalize (RF35/RF36)',
         icone: BedDouble,
       },
+      {
+        para: '/situacao-leitos',
+        titulo: 'Situação dos leitos',
+        descricao: 'Acompanhe os leitos do Sujo ao Pronto',
+        icone: ListChecks,
+      },
+    ],
+  },
+  {
+    perfis: ['GESTAO_HIGIENIZACAO'],
+    itens: [
+      {
+        para: '/situacao-leitos',
+        titulo: 'Situação dos leitos',
+        descricao: 'Leitos do Sujo ao Pronto, tempos e planilha de tempos',
+        icone: ListChecks,
+      },
+      {
+        para: '/tv/leitos',
+        titulo: 'Modo TV dos leitos',
+        descricao: 'Quadro em tela cheia para acompanhar o setor',
+        icone: Tv,
+      },
+      {
+        para: '/cadastros/colaboradoras',
+        titulo: 'Colaboradoras',
+        descricao: 'Higienizadoras e camareiras, com crachá',
+        icone: IdCard,
+      },
+      {
+        para: '/metas',
+        titulo: 'Metas de tempo',
+        descricao: 'Tempo de limpeza e de vestir por tipo de limpeza',
+        icone: Timer,
+      },
     ],
   },
   {
@@ -83,10 +118,13 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
   {
     perfis: ['ADMIN'],
     itens: [
+      { para: '/situacao-leitos', titulo: 'Situação dos leitos', descricao: 'Leitos do Sujo ao Pronto, tempos e planilha de tempos', icone: ListChecks },
+      { para: '/tv/leitos', titulo: 'Modo TV dos leitos', descricao: 'Quadro em tela cheia para acompanhar o setor', icone: Tv },
       { para: '/cadastros/leitos', titulo: 'Leitos', descricao: 'Cadastro e QR por setor', icone: BedDouble },
       { para: '/cadastros/setores', titulo: 'Setores', descricao: 'Setores solicitantes', icone: Building2 },
       { para: '/cadastros/usuarios', titulo: 'Usuários', descricao: 'Contas e perfis de acesso', icone: UserCog },
-      { para: '/cadastros/colaboradoras', titulo: 'Colaboradoras', descricao: 'Higienizadoras e QR pessoal', icone: IdCard },
+      { para: '/cadastros/colaboradoras', titulo: 'Colaboradoras', descricao: 'Higienizadoras, camareiras e crachás', icone: IdCard },
+      { para: '/metas', titulo: 'Metas de tempo', descricao: 'Tempo de limpeza e de vestir', icone: Timer },
       { para: '/cadastros/listas', titulo: 'Listas de apoio', descricao: 'Tipos de leito e convênios', icone: Settings2 },
       { para: '/cadastros/etiquetas', titulo: 'Etiquetas QR', descricao: 'Etiquetas de leito e crachás (PDF)', icone: QrCode },
     ],

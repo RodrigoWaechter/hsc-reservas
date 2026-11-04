@@ -92,3 +92,38 @@ export const FILA_SQL = `
   WHERE l.ativo AND l.estado IN ('SUJO', 'LIMPO')
   ORDER BY r.prioridade NULLS LAST, l.estado, s.nome, l.identificacao
 `;
+
+export const META_ETAPA_SQL = `(
+  CASE e.etapa
+    WHEN 'LIMPEZA' THEN (
+      SELECT mt.minutos_limpeza FROM app.meta_tempo mt
+      WHERE mt.tipo_limpeza = COALESCE(e.tipo_limpeza, 'LEITO')
+    )
+    ELSE (
+      SELECT mt.minutos_vestir FROM app.meta_tempo mt
+      WHERE mt.tipo_limpeza = COALESCE(app.tipo_ultima_limpeza(e.leito_id, e.inicio_em), 'LEITO')
+    )
+  END
+)`;
+
+export const SITUACAO_LEITOS_SQL = `
+  SELECT l.id AS leito_id, l.identificacao AS leito, l.setor_id, s.nome AS setor,
+         l.descricao_acomodacao, l.estado::text AS estado, l.estado_atualizado_em,
+         r.id AS reserva_id, r.prioridade, r.isolamento, r.observacao AS reserva_observacao,
+         t.descricao AS tipo_leito, cv.descricao AS convenio, so.nome AS origem,
+         e.etapa::text AS etapa_aberta, e.inicio_em AS etapa_inicio_em,
+         coalesce(app.nome_colaboradora(e.inicio_colaborador_id), ue.nome) AS etapa_responsavel,
+         CASE WHEN e.id IS NOT NULL THEN ${META_ETAPA_SQL} END AS etapa_meta_minutos,
+         CASE WHEN l.estado = 'LIMPO' THEN app.tipo_ultima_limpeza(l.id)::text END
+           AS ultima_limpeza_tipo
+  FROM app.leito l
+  JOIN app.setor s ON s.id = l.setor_id
+  LEFT JOIN app.reserva r ON r.leito_id = l.id AND r.estado IN ('SEM_LEITO', 'LEITO_DEFINIDO')
+  LEFT JOIN app.tipo_leito t ON t.id = r.tipo_leito_id
+  LEFT JOIN app.convenio_acomodacao cv ON cv.id = r.convenio_id
+  LEFT JOIN app.setor so ON so.id = r.setor_origem_id
+  LEFT JOIN app.execucao e ON e.leito_id = l.id AND e.fim_em IS NULL
+  LEFT JOIN app.usuario ue ON ue.id = e.inicio_por
+  WHERE l.ativo AND ($1::uuid IS NULL OR l.setor_id = $1::uuid)
+  ORDER BY s.nome, l.identificacao
+`;

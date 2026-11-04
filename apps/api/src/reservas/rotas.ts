@@ -9,6 +9,7 @@ import {
   RESERVA_POR_ID_SQL,
 } from '../lib/consultas';
 import { exigirAutenticacao, exigirPerfil } from '../auth/guardas';
+import { PERFIS_COM_DADOS_DE_PACIENTE } from '../lib/perfis';
 import type { Contexto } from '../lib/contexto';
 
 // Origem Externo (setor nao-solicitante): campos do pedido (RF15) sao
@@ -79,7 +80,8 @@ function resolverSetorOrigem(ctx: Contexto, setorOrigemId?: string): string {
 
 export default async function registrarRotasReservas(app: FastifyInstance): Promise<void> {
   app.get('/reservas', { preHandler: exigirAutenticacao }, async (req) => {
-    return comContextoDoUsuario(id(req), async (c) => {
+    return comContextoDoUsuario(id(req), async (c, ctx) => {
+      exigirPerfil(ctx, ...PERFIS_COM_DADOS_DE_PACIENTE);
       const res = await c.query(LISTA_RESERVAS_SQL);
       return res.rows;
     });
@@ -87,7 +89,8 @@ export default async function registrarRotasReservas(app: FastifyInstance): Prom
 
   app.get('/reservas/:id', { preHandler: exigirAutenticacao }, async (req) => {
     const { id: reservaId } = req.params as { id: string };
-    return comContextoDoUsuario(id(req), async (c) => {
+    return comContextoDoUsuario(id(req), async (c, ctx) => {
+      exigirPerfil(ctx, ...PERFIS_COM_DADOS_DE_PACIENTE);
       const reserva = await c.query(RESERVA_POR_ID_SQL, [reservaId]);
       if (!reserva.rows[0]) {
         throw new ErroApp('RESERVA_NAO_ENCONTRADA', 'Reserva não encontrada', 404);

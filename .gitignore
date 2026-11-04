@@ -29,3 +29,4 @@ docker/backups/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+!apps/web/src/lib/modelo-planilha-tempos.xlsx

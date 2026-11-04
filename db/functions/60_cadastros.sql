@@ -185,12 +185,14 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS app.salvar_colaborador(uuid, text, text, boolean, boolean);
 CREATE OR REPLACE FUNCTION app.salvar_colaborador(
   p_id uuid,
   p_nome text,
   p_matricula text,
   p_ativo boolean,
-  p_regenerar_qr boolean
+  p_regenerar_qr boolean,
+  p_funcao app.colaborador_funcao DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -200,21 +202,23 @@ AS $$
 DECLARE
   v_id uuid;
 BEGIN
-  PERFORM app.exigir_perfil('ADMIN');
+  PERFORM app.exigir_perfil('ADMIN', 'GESTAO_HIGIENIZACAO');
 
   IF COALESCE(length(trim(p_nome)), 0) = 0 THEN
     RAISE EXCEPTION 'CAMPO_OBRIGATORIO: nome da colaboradora';
   END IF;
 
   IF p_id IS NULL THEN
-    INSERT INTO app.colaborador_higienizacao (nome, matricula, ativo)
-    VALUES (btrim(p_nome), p_matricula, COALESCE(p_ativo, true))
+    INSERT INTO app.colaborador_higienizacao (nome, matricula, ativo, funcao)
+    VALUES (btrim(p_nome), p_matricula, COALESCE(p_ativo, true),
+            COALESCE(p_funcao, 'HIGIENIZACAO'))
     RETURNING id INTO v_id;
   ELSE
     UPDATE app.colaborador_higienizacao
     SET nome = btrim(p_nome),
         matricula = p_matricula,
         ativo = COALESCE(p_ativo, true),
+        funcao = COALESCE(p_funcao, funcao),
         qr_token = CASE WHEN COALESCE(p_regenerar_qr, false) THEN gen_random_uuid() ELSE qr_token END
     WHERE id = p_id
     RETURNING id INTO v_id;
@@ -225,9 +229,51 @@ BEGIN
 
   PERFORM app.gravar_historico('ADMIN', v_id, 'COLABORADORA_SALVA', NULL, NULL,
     jsonb_build_object('nome', btrim(p_nome), 'ativo', COALESCE(p_ativo, true),
+      'funcao', (SELECT funcao FROM app.colaborador_higienizacao WHERE id = v_id),
       'qr_reemitido', COALESCE(p_regenerar_qr, false)));
 
   RETURN v_id;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION app.salvar_meta_tempo(
+  p_tipo_limpeza app.tipo_limpeza,
+  p_minutos_limpeza integer,
+  p_minutos_vestir integer
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = app, pg_temp
+AS $$
+DECLARE
+  v_antes jsonb;
+BEGIN
+  PERFORM app.exigir_perfil('ADMIN', 'GESTAO_HIGIENIZACAO');
+
+  IF p_tipo_limpeza IS NULL THEN
+    RAISE EXCEPTION 'CAMPO_OBRIGATORIO: tipo de limpeza';
+  END IF;
+  IF p_minutos_limpeza IS NULL OR p_minutos_vestir IS NULL
+     OR p_minutos_limpeza NOT BETWEEN 1 AND 600 OR p_minutos_vestir NOT BETWEEN 1 AND 600 THEN
+    RAISE EXCEPTION 'META_INVALIDA: informe os minutos de limpeza e de vestir (1 a 600)';
+  END IF;
+
+  SELECT jsonb_build_object('limpeza', minutos_limpeza, 'vestir', minutos_vestir)
+  INTO v_antes FROM app.meta_tempo WHERE tipo_limpeza = p_tipo_limpeza;
+
+  INSERT INTO app.meta_tempo (tipo_limpeza, minutos_limpeza, minutos_vestir, atualizado_em, atualizado_por)
+  VALUES (p_tipo_limpeza, p_minutos_limpeza, p_minutos_vestir, now(), app.current_user_id())
+  ON CONFLICT (tipo_limpeza) DO UPDATE
+  SET minutos_limpeza = EXCLUDED.minutos_limpeza,
+      minutos_vestir = EXCLUDED.minutos_vestir,
+      atualizado_em = EXCLUDED.atualizado_em,
+      atualizado_por = EXCLUDED.atualizado_por;
+
+  PERFORM app.gravar_historico('ADMIN', md5('meta_tempo:' || p_tipo_limpeza::text)::uuid,
+    'META_TEMPO_SALVA', NULL, NULL,
+    jsonb_build_object('tipo_limpeza', p_tipo_limpeza, 'antes', v_antes,
+      'depois', jsonb_build_object('limpeza', p_minutos_limpeza, 'vestir', p_minutos_vestir)));
 END;
 $$;
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   chamar,
+  checklistConforme,
   comUsuario,
   dadosReserva,
   esperarErro,
@@ -276,7 +277,7 @@ describe('Associar leito (RN04-RN06)', () => {
       expect(res.rows[0].estado).toBe('LEITO_DEFINIDO');
 
       await comUsuario({ perfil: 'CAMAREIRA', userId: ids.uCamareira }, async (c2) => {
-        const vestir = (await chamar(c2, 'iniciar_vestir', [ids.tokens.L3])) as {
+        const vestir = (await chamar(c2, 'iniciar_vestir', [ids.tokens.L3, ids.tokenCam])) as {
           leito_id: string;
         };
         expect(vestir.leito_id).toBe(ids.leitos.L3);
@@ -356,8 +357,8 @@ describe('Reserva acompanha leito em higienização (RN06)', () => {
     });
 
     await comUsuario({ perfil: 'CAMAREIRA', userId: ids.uCamareira }, async (c) => {
-      await chamar(c, 'iniciar_vestir', [ids.tokens.L5]);
-      await chamar(c, 'finalizar_vestir', [ids.tokens.L5]);
+      await chamar(c, 'iniciar_vestir', [ids.tokens.L5, ids.tokenCam]);
+      await chamar(c, 'finalizar_vestir', [ids.tokens.L5, ids.tokenCam, await checklistConforme()]);
     });
 
     const res = await ownerPool.query("SELECT estado FROM app.reserva WHERE atendimento = '401'");

@@ -22,7 +22,11 @@ function prepararSala(app: FastifyInstance, soquete: Socket): Promise<void> {
     for (const setor of ctx.setores) {
       soquete.join(`setor:${setor}`);
     }
-    if (ctx.perfil === 'CAMAREIRA' || ctx.perfil === 'HIGIENIZACAO') {
+    if (
+      ctx.perfil === 'CAMAREIRA' ||
+      ctx.perfil === 'HIGIENIZACAO' ||
+      ctx.perfil === 'GESTAO_HIGIENIZACAO'
+    ) {
       soquete.join('fila');
     }
 
@@ -33,6 +37,8 @@ function prepararSala(app: FastifyInstance, soquete: Socket): Promise<void> {
     } else if (ctx.perfil === 'SETOR') {
       const reservas = await c.query(LISTA_RESERVAS_SQL);
       soquete.emit('sync', { reservas: reservas.rows });
+    } else if (ctx.perfil === 'GESTAO_HIGIENIZACAO') {
+      soquete.emit('sync', {});
     } else {
       const fila = await c.query(FILA_SQL);
       soquete.emit('sync', { fila: fila.rows });

@@ -14,6 +14,8 @@ import { PaginaTV } from '@/paginas/tv';
 import { PaginaReservas } from '@/paginas/reservas';
 import { PaginaFila } from '@/paginas/fila';
 import { PaginaVestir } from '@/paginas/vestir';
+import { PaginaSituacaoLeitos } from '@/paginas/situacao-leitos';
+import { PaginaTvLeitos } from '@/paginas/tv-leitos';
 import { PaginaCarrinho } from '@/paginas/carrinho';
 import { PaginaSetores } from '@/paginas/admin/setores';
 import { PaginaLeitos } from '@/paginas/admin/leitos';
@@ -21,6 +23,7 @@ import { PaginaUsuarios } from '@/paginas/admin/usuarios';
 import { PaginaColaboradoras } from '@/paginas/admin/colaboradoras';
 import { PaginaListas } from '@/paginas/admin/listas';
 import { PaginaEtiquetas } from '@/paginas/admin/etiquetas';
+import { PaginaMetas } from '@/paginas/admin/metas';
 
 function Carregando(): ReactNode {
   return (
@@ -54,6 +57,11 @@ export function App() {
         <Route path="/trocar-senha" element={<PaginaTrocarSenha />} />
         <Route element={<ExigirSessao />}>
           <Route path="/tv" element={<PaginaTV />} />
+          <Route
+            element={<ExigirPerfil perfis={['CAMAREIRA', 'NIR', 'ADMIN', 'GESTAO_HIGIENIZACAO']} />}
+          >
+            <Route path="/tv/leitos" element={<PaginaTvLeitos />} />
+          </Route>
           <Route element={<Layout />}>
             <Route path="/" element={<PaginaInicio />} />
             <Route element={<ExigirPerfil perfis={['ADMIN', 'NIR']} />}>
@@ -70,6 +78,17 @@ export function App() {
             <Route element={<ExigirPerfil perfis={['CAMAREIRA']} />}>
               <Route path="/vestir" element={<PaginaVestir />} />
             </Route>
+            <Route
+              element={
+                <ExigirPerfil perfis={['CAMAREIRA', 'GESTAO_HIGIENIZACAO', 'NIR', 'ADMIN']} />
+              }
+            >
+              <Route path="/situacao-leitos" element={<PaginaSituacaoLeitos />} />
+            </Route>
+            <Route element={<ExigirPerfil perfis={['ADMIN', 'GESTAO_HIGIENIZACAO']} />}>
+              <Route path="/cadastros/colaboradoras" element={<PaginaColaboradoras />} />
+              <Route path="/metas" element={<PaginaMetas />} />
+            </Route>
             <Route element={<ExigirPerfil perfis={['HIGIENIZACAO']} />}>
               <Route path="/carrinho" element={<PaginaCarrinho />} />
             </Route>
@@ -77,7 +96,6 @@ export function App() {
               <Route path="/cadastros/setores" element={<PaginaSetores />} />
               <Route path="/cadastros/leitos" element={<PaginaLeitos />} />
               <Route path="/cadastros/usuarios" element={<PaginaUsuarios />} />
-              <Route path="/cadastros/colaboradoras" element={<PaginaColaboradoras />} />
               <Route path="/cadastros/listas" element={<PaginaListas />} />
               <Route path="/cadastros/etiquetas" element={<PaginaEtiquetas />} />
             </Route>

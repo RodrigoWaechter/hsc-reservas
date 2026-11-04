@@ -13,6 +13,10 @@ ALTER TABLE app.leito ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.reserva ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.execucao ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.historico ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.checklist_item ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.checklist ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.checklist_resposta ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.meta_tempo ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS setor_select ON app.setor;
 CREATE POLICY setor_select ON app.setor FOR SELECT USING (true);
@@ -34,7 +38,9 @@ CREATE POLICY convenio_select ON app.convenio_acomodacao FOR SELECT USING (true)
 
 DROP POLICY IF EXISTS colaborador_select ON app.colaborador_higienizacao;
 CREATE POLICY colaborador_select ON app.colaborador_higienizacao FOR SELECT USING (
-  app.current_perfil() IN ('NIR', 'ADMIN', 'HIGIENIZACAO')
+  app.current_perfil() IN ('NIR', 'ADMIN', 'GESTAO_HIGIENIZACAO')
+  OR (app.current_perfil() = 'HIGIENIZACAO' AND funcao = 'HIGIENIZACAO')
+  OR (app.current_perfil() = 'CAMAREIRA' AND funcao = 'CAMAREIRA')
 );
 
 DROP POLICY IF EXISTS leito_select ON app.leito;
@@ -48,14 +54,14 @@ CREATE POLICY reserva_select ON app.reserva FOR SELECT USING (
     AND setor_origem_id = ANY (app.current_setores())
   )
   OR (
-    app.current_perfil() IN ('CAMAREIRA', 'HIGIENIZACAO')
+    app.current_perfil() IN ('CAMAREIRA', 'HIGIENIZACAO', 'GESTAO_HIGIENIZACAO')
     AND estado IN ('SEM_LEITO', 'LEITO_DEFINIDO')
   )
 );
 
 DROP POLICY IF EXISTS execucao_select ON app.execucao;
 CREATE POLICY execucao_select ON app.execucao FOR SELECT USING (
-  app.current_perfil() IN ('NIR', 'ADMIN', 'CAMAREIRA', 'HIGIENIZACAO')
+  app.current_perfil() IN ('NIR', 'ADMIN', 'CAMAREIRA', 'HIGIENIZACAO', 'GESTAO_HIGIENIZACAO')
   OR (
     app.current_perfil() = 'SETOR'
     AND EXISTS (
@@ -69,6 +75,22 @@ CREATE POLICY execucao_select ON app.execucao FOR SELECT USING (
 DROP POLICY IF EXISTS historico_select ON app.historico;
 CREATE POLICY historico_select ON app.historico FOR SELECT USING (
   app.current_perfil() IN ('NIR', 'ADMIN')
+);
+
+DROP POLICY IF EXISTS checklist_item_select ON app.checklist_item;
+CREATE POLICY checklist_item_select ON app.checklist_item FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS meta_tempo_select ON app.meta_tempo;
+CREATE POLICY meta_tempo_select ON app.meta_tempo FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS checklist_select ON app.checklist;
+CREATE POLICY checklist_select ON app.checklist FOR SELECT USING (
+  app.current_perfil() IN ('NIR', 'ADMIN', 'CAMAREIRA', 'GESTAO_HIGIENIZACAO')
+);
+
+DROP POLICY IF EXISTS checklist_resposta_select ON app.checklist_resposta;
+CREATE POLICY checklist_resposta_select ON app.checklist_resposta FOR SELECT USING (
+  app.current_perfil() IN ('NIR', 'ADMIN', 'CAMAREIRA', 'GESTAO_HIGIENIZACAO')
 );
 
 GRANT SELECT ON ALL TABLES IN SCHEMA app TO hsc_app;

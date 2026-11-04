@@ -2,7 +2,8 @@ import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Wrench } from 'lucide-react';
+import { MonitorPlay, Wrench } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { BotaoExportarTempos } from '@/componentes/exportar-tempos';
 import { apiFetch, ErroApi } from '@/lib/api';
 import { useExecucoesAbertas, useFila } from '@/lib/dados';
 import { formatarDecorrido } from '@/lib/decorrido';
@@ -142,6 +144,7 @@ function DialogoCorrecao({
 }
 
 export function PaginaFila(): ReactNode {
+  const navegar = useNavigate();
   const consultaFila = useFila();
   const consultaExecucoes = useExecucoesAbertas();
   useTick(30000);
@@ -180,11 +183,20 @@ export function PaginaFila(): ReactNode {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="mb-4">
-        <h1 className="text-xl font-semibold">Fila de trabalho</h1>
-        <p className="text-sm text-muted-foreground">
-          Leitos a limpar e a vestir, com e sem reserva, em tempo real (RF32).
-        </p>
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <div className="min-w-64 flex-1">
+          <h1 className="text-xl font-semibold">Fila de trabalho</h1>
+          <p className="text-sm text-muted-foreground">
+            Leitos a limpar e a vestir, com e sem reserva, em tempo real (RF32).
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => navegar('/tv/leitos')}>
+            <MonitorPlay className="size-4" />
+            Modo TV dos leitos
+          </Button>
+          <BotaoExportarTempos />
+        </div>
       </div>
 
       <div className="flex flex-col gap-4">

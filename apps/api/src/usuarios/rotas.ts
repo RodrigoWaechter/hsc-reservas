@@ -8,7 +8,7 @@ import { hashSenha, senhaProvisoria } from '../auth/senhas';
 const CorpoUsuario = z.object({
   nome: z.string().trim().min(1),
   email: z.string().trim().toLowerCase().min(3),
-  perfil: z.enum(['SETOR', 'NIR', 'CAMAREIRA', 'HIGIENIZACAO', 'ADMIN']),
+  perfil: z.enum(['SETOR', 'NIR', 'CAMAREIRA', 'HIGIENIZACAO', 'GESTAO_HIGIENIZACAO', 'ADMIN']),
   setores: z.array(z.string().uuid()).nullable().optional(),
   ativo: z.boolean().nullable().optional(),
   senhaProvisoria: z.string().min(8).optional(),

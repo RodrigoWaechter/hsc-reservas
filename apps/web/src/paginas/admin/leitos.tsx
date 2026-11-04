@@ -237,14 +237,15 @@ export function PaginaLeitos(): ReactNode {
       <div className="mb-4 max-w-xs">
         <Label>Filtrar por setor</Label>
         <Select
-          value={setorFiltro}
-          onValueChange={(v) => setSetorFiltro(v ?? null)}
-          items={itensSetor}
+          value={setorFiltro ?? ''}
+          onValueChange={(v) => setSetorFiltro(v ? v : null)}
+          items={{ '': 'Todos os setores', ...itensSetor }}
         >
           <SelectTrigger className="w-full">
             <SelectValue placeholder="Todos os setores" />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value="">Todos os setores</SelectItem>
             {setores.map((s) => (
               <SelectItem key={s.id} value={s.id}>
                 {s.nome}

@@ -13,7 +13,11 @@ import {
 beforeEach(() => prepararBase());
 
 const ctxSetorPa: Contexto = { perfil: 'SETOR', userId: ids.uSetorPa, setores: [ids.setorPa] };
-const ctxSetorAlas: Contexto = { perfil: 'SETOR', userId: ids.uSetorAlas, setores: [ids.setorAlas] };
+const ctxSetorAlas: Contexto = {
+  perfil: 'SETOR',
+  userId: ids.uSetorAlas,
+  setores: [ids.setorAlas],
+};
 const ctxNir: Contexto = { perfil: 'NIR', userId: ids.uNir };
 const ctxCamareira: Contexto = { perfil: 'CAMAREIRA', userId: ids.uCamareira };
 const ctxCarrinho: Contexto = { perfil: 'HIGIENIZACAO', userId: ids.uCarrinho };
@@ -44,7 +48,9 @@ describe('Visibilidade de reservas (HU02, matriz seção 7)', () => {
   it('Fila (camareira/carrinho) vê só reservas não encerradas', async () => {
     await comUsuario(ctxNir, async (c) => {
       await chamar(c, 'criar_reserva', [dadosReserva(ids.setorPa, '9103')]);
-      const r = (await chamar(c, 'criar_reserva', [dadosReserva(ids.setorAlas, '9104')])) as { id: string };
+      const r = (await chamar(c, 'criar_reserva', [dadosReserva(ids.setorAlas, '9104')])) as {
+        id: string;
+      };
       await chamar(c, 'cancelar_reserva', [r.id, 'teste']);
     });
 
@@ -81,9 +87,13 @@ describe('Acesso ao histórico (RF41)', () => {
 describe('Acesso a execuções (matriz seção 7)', () => {
   it('Setor vê apenas execuções das reservas do seu setor', async () => {
     await comUsuario(ctxNir, async (c) => {
-      const pa = (await chamar(c, 'criar_reserva', [dadosReserva(ids.setorPa, '9106')])) as { id: string };
+      const pa = (await chamar(c, 'criar_reserva', [dadosReserva(ids.setorPa, '9106')])) as {
+        id: string;
+      };
       await chamar(c, 'associar_leito', [pa.id, ids.leitos.L1, 'SUJO']);
-      const alas = (await chamar(c, 'criar_reserva', [dadosReserva(ids.setorAlas, '9107')])) as { id: string };
+      const alas = (await chamar(c, 'criar_reserva', [dadosReserva(ids.setorAlas, '9107')])) as {
+        id: string;
+      };
       await chamar(c, 'associar_leito', [alas.id, ids.leitos.L6, 'SUJO']);
     });
 
@@ -118,7 +128,9 @@ describe('Acesso a execuções (matriz seção 7)', () => {
 describe('Cadastros e usuários (RF02, RF07-RF10)', () => {
   it('Só o Administrador salva setor', async () => {
     await comUsuario(ctxNir, async (c) => {
-      await esperarErro(chamar(c, 'salvar_setor', [null, 'UTI C', '2500', true, true]), ['PERFIL_SEM_PERMISSAO']);
+      await esperarErro(chamar(c, 'salvar_setor', [null, 'UTI C', '2500', true, true]), [
+        'PERFIL_SEM_PERMISSAO',
+      ]);
     });
 
     await comUsuario({ perfil: 'ADMIN', userId: ids.uNir }, async (c) => {
@@ -148,10 +160,9 @@ describe('Cadastros e usuários (RF02, RF07-RF10)', () => {
     );
     expect(Number(vinculos.rows[0].n)).toBe(1);
 
-    const usuario = await ownerPool.query(
-      'SELECT trocar_senha FROM app.usuario WHERE id = $1',
-      [novoId],
-    );
+    const usuario = await ownerPool.query('SELECT trocar_senha FROM app.usuario WHERE id = $1', [
+      novoId,
+    ]);
     expect(usuario.rows[0].trocar_senha).toBe(true);
   });
 
@@ -214,19 +225,17 @@ describe('Cadastros e usuários (RF02, RF07-RF10)', () => {
   it('Identificação vazia é recusada', async () => {
     const admin: Contexto = { perfil: 'ADMIN', userId: ids.uNir };
     await comUsuario(admin, async (c) => {
-      await esperarErro(
-        chamar(c, 'salvar_leito', [null, ids.setorPa, '   ', null, null, true]),
-        ['CAMPO_OBRIGATORIO'],
-      );
+      await esperarErro(chamar(c, 'salvar_leito', [null, ids.setorPa, '   ', null, null, true]), [
+        'CAMPO_OBRIGATORIO',
+      ]);
     });
   });
 
   it('Carrinho não salva leito', async () => {
     await comUsuario(ctxCarrinho, async (c) => {
-      await esperarErro(
-        chamar(c, 'salvar_leito', [null, ids.setorPa, '199Z', null, null, true]),
-        ['PERFIL_SEM_PERMISSAO'],
-      );
+      await esperarErro(chamar(c, 'salvar_leito', [null, ids.setorPa, '199Z', null, null, true]), [
+        'PERFIL_SEM_PERMISSAO',
+      ]);
     });
   });
 
@@ -239,7 +248,9 @@ describe('Cadastros e usuários (RF02, RF07-RF10)', () => {
     });
 
     await comUsuario(ctxCarrinho, async (c) => {
-      await esperarErro(chamar(c, 'iniciar_limpeza', [ids.tokens.L1, ids.tokenColA]), ['QR_INVALIDO']);
+      await esperarErro(chamar(c, 'iniciar_limpeza', [ids.tokens.L1, ids.tokenColA]), [
+        'QR_INVALIDO',
+      ]);
     });
   });
 });
@@ -249,26 +260,26 @@ describe('Reemissão de crachá e senhas (RF03, RF04)', () => {
     const admin: Contexto = { perfil: 'ADMIN', userId: ids.uNir };
     await comUsuario(admin, async (c) => {
       await chamar(c, 'redefinir_senha_admin', [ids.uSetorPa, 'nova-hash']);
-      const res = await c.query(
-        'SELECT trocar_senha FROM app.usuario WHERE id = $1',
-        [ids.uSetorPa],
-      );
+      const res = await c.query('SELECT trocar_senha FROM app.usuario WHERE id = $1', [
+        ids.uSetorPa,
+      ]);
       expect(res.rows[0].trocar_senha).toBe(true);
     });
 
     await comUsuario(ctxSetorPa, async (c) => {
       await chamar(c, 'trocar_senha_propria', ['hash-definitiva']);
-      const res = await c.query(
-        'SELECT trocar_senha FROM app.usuario WHERE id = $1',
-        [ids.uSetorPa],
-      );
+      const res = await c.query('SELECT trocar_senha FROM app.usuario WHERE id = $1', [
+        ids.uSetorPa,
+      ]);
       expect(res.rows[0].trocar_senha).toBe(false);
     });
   });
 
   it('Usuário não redefine senha de terceiros', async () => {
     await comUsuario(ctxSetorPa, async (c) => {
-      await esperarErro(chamar(c, 'redefinir_senha_admin', [ids.uNir, 'hash']), ['PERFIL_SEM_PERMISSAO']);
+      await esperarErro(chamar(c, 'redefinir_senha_admin', [ids.uNir, 'hash']), [
+        'PERFIL_SEM_PERMISSAO',
+      ]);
     });
   });
 });
@@ -312,7 +323,10 @@ describe('Sem contexto de sessão', () => {
   it('UPDATE direto em reserva é bloqueado (mutação só via funções)', async () => {
     await comUsuario(ctxNir, async (c) => {
       await chamar(c, 'criar_reserva', [dadosReserva(ids.setorPa, '9201')]);
-      await esperarErro(c.query("UPDATE app.reserva SET estado = 'CANCELADA'"), ['permission denied', 'permissão negada']);
+      await esperarErro(c.query("UPDATE app.reserva SET estado = 'CANCELADA'"), [
+        'permission denied',
+        'permissão negada',
+      ]);
     });
   });
 });

@@ -14,6 +14,7 @@ import type {
   ItemFila,
   ExecucaoAberta,
   HistoricoAdmin,
+  MetaTempo,
 } from './tipos';
 
 export type {
@@ -41,6 +42,7 @@ export const chaves = {
   fila: ['fila'] as const,
   execucoes: ['execucoes'] as const,
   historicoAdmin: ['historico-admin'] as const,
+  metas: ['metas'] as const,
 };
 
 const CHAVE_POR_TABELA: Record<string, readonly (readonly string[])[]> = {
@@ -149,4 +151,8 @@ export function useFila(): UseQueryResult<ItemFila[]> {
 
 export function useExecucoesAbertas(): UseQueryResult<ExecucaoAberta[]> {
   return useDados('/execucoes?abertas=1', chaves.execucoes);
+}
+
+export function useMetas(): UseQueryResult<MetaTempo[]> {
+  return useDados('/metas', chaves.metas, { refetchInterval: 5 * 60000 });
 }

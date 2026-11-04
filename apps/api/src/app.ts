@@ -10,6 +10,7 @@ import registrarRotasLeitos from './leitos/rotas';
 import registrarRotasReservas from './reservas/rotas';
 import registrarRotasExecucoes from './execucoes/rotas';
 import registrarRotasHistorico from './historico/rotas';
+import registrarRotasRelatorios from './relatorios/rotas';
 import { dbPing } from './db/pool';
 
 export async function buildApp(logger = true) {
@@ -61,6 +62,7 @@ export async function buildApp(logger = true) {
   await app.register(registrarRotasReservas);
   await app.register(registrarRotasExecucoes);
   await app.register(registrarRotasHistorico);
+  await app.register(registrarRotasRelatorios);
 
   return app;
 }

@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { comContextoDoUsuario, chamar } from '../lib/contexto';
 import { ErroApp } from '../lib/erros';
-import { LISTA_LEITOS_SQL, LISTA_LEITOS_COM_QR_SQL } from '../lib/consultas';
+import { LISTA_LEITOS_SQL, LISTA_LEITOS_COM_QR_SQL, SITUACAO_LEITOS_SQL } from '../lib/consultas';
 import { exigirAutenticacao, exigirPerfil } from '../auth/guardas';
 
 const CorpoLeito = z.object({
@@ -44,6 +44,15 @@ export default async function registrarRotasLeitos(app: FastifyInstance): Promis
         comQr ? LISTA_LEITOS_COM_QR_SQL : LISTA_LEITOS_SQL,
         [consulta.setorId ?? null],
       );
+      return res.rows;
+    });
+  });
+
+  app.get('/leitos/situacao', { preHandler: exigirAutenticacao }, async (req) => {
+    const consulta = ConsultaLeitos.parse(req.query);
+    return comContextoDoUsuario(id(req), async (c, ctx) => {
+      exigirPerfil(ctx, 'CAMAREIRA', 'NIR', 'ADMIN', 'GESTAO_HIGIENIZACAO');
+      const res = await c.query(SITUACAO_LEITOS_SQL, [consulta.setorId ?? null]);
       return res.rows;
     });
   });
