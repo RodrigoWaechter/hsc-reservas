@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MonitorPlay } from 'lucide-react';
+import { LayoutDashboard } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -151,8 +151,8 @@ export function PaginaSituacaoLeitos(): ReactNode {
           className="hidden md:inline-flex"
           onClick={() => navegar('/tv/leitos')}
         >
-          <MonitorPlay className="size-4" />
-          Modo TV
+          <LayoutDashboard className="size-4" />
+          Quadro de leitos
         </Button>
         {podeExportar && <BotaoExportarTempos />}
       </div>

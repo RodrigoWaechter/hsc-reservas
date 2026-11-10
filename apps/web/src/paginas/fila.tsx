@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { MonitorPlay, Wrench } from 'lucide-react';
+import { LayoutDashboard, Wrench } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -192,8 +192,8 @@ export function PaginaFila(): ReactNode {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => navegar('/tv/leitos')}>
-            <MonitorPlay className="size-4" />
-            Modo TV dos leitos
+            <LayoutDashboard className="size-4" />
+            Quadro de leitos
           </Button>
           <BotaoExportarTempos />
         </div>

@@ -57,11 +57,6 @@ export function App() {
         <Route path="/trocar-senha" element={<PaginaTrocarSenha />} />
         <Route element={<ExigirSessao />}>
           <Route path="/tv" element={<PaginaTV />} />
-          <Route
-            element={<ExigirPerfil perfis={['CAMAREIRA', 'NIR', 'ADMIN', 'GESTAO_HIGIENIZACAO']} />}
-          >
-            <Route path="/tv/leitos" element={<PaginaTvLeitos />} />
-          </Route>
           <Route element={<Layout />}>
             <Route path="/" element={<PaginaInicio />} />
             <Route element={<ExigirPerfil perfis={['ADMIN', 'NIR']} />}>
@@ -84,6 +79,7 @@ export function App() {
               }
             >
               <Route path="/situacao-leitos" element={<PaginaSituacaoLeitos />} />
+              <Route path="/tv/leitos" element={<PaginaTvLeitos />} />
             </Route>
             <Route element={<ExigirPerfil perfis={['ADMIN', 'GESTAO_HIGIENIZACAO']} />}>
               <Route path="/cadastros/colaboradoras" element={<PaginaColaboradoras />} />

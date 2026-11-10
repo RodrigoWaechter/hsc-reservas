@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { BedDouble, Building2, ClipboardList, History, IdCard, LayoutGrid, ListChecks, LogOut, Menu, MonitorPlay, QrCode, Settings2, Timer, Tv, UserCog, X } from 'lucide-react';
+import { BedDouble, Building2, ClipboardList, History, IdCard, LayoutGrid, ListChecks, LogOut, Menu, MonitorPlay, QrCode, LayoutDashboard, Settings2, Timer, UserCog, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth';
@@ -27,7 +27,7 @@ const ITENS: ItemNavegacao[] = [
   { para: '/reservas', rotulo: 'Minhas reservas', icone: ClipboardList, perfis: ['SETOR'] },
   { para: '/vestir', rotulo: 'Vestir leito', icone: BedDouble, perfis: ['CAMAREIRA'] },
   { para: '/situacao-leitos', rotulo: 'Situação dos leitos', icone: ListChecks, perfis: ['CAMAREIRA', 'GESTAO_HIGIENIZACAO', 'ADMIN'] },
-  { para: '/tv/leitos', rotulo: 'Modo TV dos leitos', icone: Tv, perfis: ['GESTAO_HIGIENIZACAO', 'ADMIN'] },
+  { para: '/tv/leitos', rotulo: 'Quadro de leitos', icone: LayoutDashboard, perfis: ['GESTAO_HIGIENIZACAO', 'ADMIN'] },
   { para: '/carrinho', rotulo: 'Carrinho de higienização', icone: MonitorPlay, perfis: ['HIGIENIZACAO'] },
   { para: '/cadastros/leitos', rotulo: 'Leitos', icone: BedDouble, perfis: ['ADMIN'] },
   { para: '/cadastros/setores', rotulo: 'Setores', icone: Building2, perfis: ['ADMIN'] },

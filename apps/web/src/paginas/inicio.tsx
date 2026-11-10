@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { BedDouble, ClipboardList, ListChecks, Building2, IdCard, Settings2, QrCode, MonitorPlay, UserCog, ChevronRight, Timer, Tv } from 'lucide-react';
+import { BedDouble, ClipboardList, ListChecks, Building2, IdCard, Settings2, QrCode, MonitorPlay, UserCog, ChevronRight, Timer, LayoutDashboard } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import type { Perfil } from '@/lib/tipos';
 
@@ -86,9 +86,9 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
       },
       {
         para: '/tv/leitos',
-        titulo: 'Modo TV dos leitos',
-        descricao: 'Quadro em tela cheia para acompanhar o setor',
-        icone: Tv,
+        titulo: 'Quadro de leitos',
+        descricao: 'Todos os leitos por setor, no monitor ou na TV',
+        icone: LayoutDashboard,
       },
       {
         para: '/cadastros/colaboradoras',
@@ -119,7 +119,7 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
     perfis: ['ADMIN'],
     itens: [
       { para: '/situacao-leitos', titulo: 'Situação dos leitos', descricao: 'Leitos do Sujo ao Pronto, tempos e planilha de tempos', icone: ListChecks },
-      { para: '/tv/leitos', titulo: 'Modo TV dos leitos', descricao: 'Quadro em tela cheia para acompanhar o setor', icone: Tv },
+      { para: '/tv/leitos', titulo: 'Quadro de leitos', descricao: 'Todos os leitos por setor, no monitor ou na TV', icone: LayoutDashboard },
       { para: '/cadastros/leitos', titulo: 'Leitos', descricao: 'Cadastro e QR por setor', icone: BedDouble },
       { para: '/cadastros/setores', titulo: 'Setores', descricao: 'Setores solicitantes', icone: Building2 },
       { para: '/cadastros/usuarios', titulo: 'Usuários', descricao: 'Contas e perfis de acesso', icone: UserCog },
