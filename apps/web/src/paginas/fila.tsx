@@ -191,7 +191,11 @@ export function PaginaFila(): ReactNode {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => navegar('/tv/leitos')}>
+          <Button
+            variant="outline"
+            className="hidden lg:inline-flex"
+            onClick={() => navegar('/tv/leitos')}
+          >
             <LayoutDashboard className="size-4" />
             Quadro de leitos
           </Button>

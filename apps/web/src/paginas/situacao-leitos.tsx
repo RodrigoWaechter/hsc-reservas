@@ -148,7 +148,7 @@ export function PaginaSituacaoLeitos(): ReactNode {
         </div>
         <Button
           variant="outline"
-          className="hidden md:inline-flex"
+          className="hidden lg:inline-flex"
           onClick={() => navegar('/tv/leitos')}
         >
           <LayoutDashboard className="size-4" />

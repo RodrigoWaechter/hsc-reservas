@@ -526,7 +526,7 @@ export function PaginaPainel(): ReactNode {
             Triagem, prioridade e associação de leitos (RF20–RF26), com avisos em tempo real (RF31).
           </p>
         </div>
-        <Button variant="outline" onClick={() => navegar('/tv')}>
+        <Button variant="outline" className="hidden lg:inline-flex" onClick={() => navegar('/tv')}>
           <MonitorPlay className="size-4" />
           Modo TV
         </Button>

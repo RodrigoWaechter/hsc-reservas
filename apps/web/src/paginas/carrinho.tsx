@@ -217,7 +217,7 @@ export function PaginaCarrinho(): ReactNode {
                 id="manual-codigo"
                 value={manualRef}
                 onChange={(e) => setManualRef(e.target.value)}
-                placeholder="Ex.: 405B"
+                placeholder="Ex.: AL-405B"
                 autoFocus
               />
             </div>

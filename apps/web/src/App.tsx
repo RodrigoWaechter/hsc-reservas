@@ -17,6 +17,7 @@ import { PaginaVestir } from '@/paginas/vestir';
 import { PaginaSituacaoLeitos } from '@/paginas/situacao-leitos';
 import { PaginaTvLeitos } from '@/paginas/tv-leitos';
 import { PaginaCarrinho } from '@/paginas/carrinho';
+import { ApenasTelaGrande } from '@/componentes/apenas-tela-grande';
 import { PaginaSetores } from '@/paginas/admin/setores';
 import { PaginaLeitos } from '@/paginas/admin/leitos';
 import { PaginaUsuarios } from '@/paginas/admin/usuarios';
@@ -56,7 +57,14 @@ export function App() {
         <Route path="/login" element={<PaginaLogin />} />
         <Route path="/trocar-senha" element={<PaginaTrocarSenha />} />
         <Route element={<ExigirSessao />}>
-          <Route path="/tv" element={<PaginaTV />} />
+          <Route
+            path="/tv"
+            element={
+              <ApenasTelaGrande>
+                <PaginaTV />
+              </ApenasTelaGrande>
+            }
+          />
           <Route element={<Layout />}>
             <Route path="/" element={<PaginaInicio />} />
             <Route element={<ExigirPerfil perfis={['ADMIN', 'NIR']} />}>
@@ -79,7 +87,14 @@ export function App() {
               }
             >
               <Route path="/situacao-leitos" element={<PaginaSituacaoLeitos />} />
-              <Route path="/tv/leitos" element={<PaginaTvLeitos />} />
+              <Route
+                path="/tv/leitos"
+                element={
+                  <ApenasTelaGrande>
+                    <PaginaTvLeitos />
+                  </ApenasTelaGrande>
+                }
+              />
             </Route>
             <Route element={<ExigirPerfil perfis={['ADMIN', 'GESTAO_HIGIENIZACAO']} />}>
               <Route path="/cadastros/colaboradoras" element={<PaginaColaboradoras />} />

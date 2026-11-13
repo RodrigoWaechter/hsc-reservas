@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { BedDouble, ClipboardList, ListChecks, Building2, IdCard, Settings2, QrCode, MonitorPlay, UserCog, ChevronRight, Timer, LayoutDashboard } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
+import { cn } from '@/lib/utils';
 import type { Perfil } from '@/lib/tipos';
 
 interface Acesso {
@@ -9,6 +10,8 @@ interface Acesso {
   titulo: string;
   descricao: string;
   icone: typeof BedDouble;
+  /** Modo TV: escondido em dispositivo móvel. */
+  apenasTelaGrande?: boolean;
 }
 
 const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
@@ -44,6 +47,7 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
         titulo: 'Modo TV',
         descricao: 'Painel em tela cheia para exibição (RF21)',
         icone: MonitorPlay,
+        apenasTelaGrande: true,
       },
     ],
   },
@@ -89,6 +93,7 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
         titulo: 'Quadro de leitos',
         descricao: 'Todos os leitos por setor, no monitor ou na TV',
         icone: LayoutDashboard,
+        apenasTelaGrande: true,
       },
       {
         para: '/cadastros/colaboradoras',
@@ -119,7 +124,7 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
     perfis: ['ADMIN'],
     itens: [
       { para: '/situacao-leitos', titulo: 'Situação dos leitos', descricao: 'Leitos do Sujo ao Pronto, tempos e planilha de tempos', icone: ListChecks },
-      { para: '/tv/leitos', titulo: 'Quadro de leitos', descricao: 'Todos os leitos por setor, no monitor ou na TV', icone: LayoutDashboard },
+      { para: '/tv/leitos', titulo: 'Quadro de leitos', descricao: 'Todos os leitos por setor, no monitor ou na TV', icone: LayoutDashboard, apenasTelaGrande: true },
       { para: '/cadastros/leitos', titulo: 'Leitos', descricao: 'Cadastro e QR por setor', icone: BedDouble },
       { para: '/cadastros/setores', titulo: 'Setores', descricao: 'Setores solicitantes', icone: Building2 },
       { para: '/cadastros/usuarios', titulo: 'Usuários', descricao: 'Contas e perfis de acesso', icone: UserCog },
@@ -150,7 +155,10 @@ export function PaginaInicio(): ReactNode {
           <Link
             key={item.para}
             to={item.para}
-            className="group flex items-center gap-3 rounded-lg border bg-card p-4 transition-colors hover:bg-accent"
+            className={cn(
+              'group flex items-center gap-3 rounded-lg border bg-card p-4 transition-colors hover:bg-accent',
+              item.apenasTelaGrande && 'hidden lg:flex',
+            )}
           >
             <item.icone className="size-5 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1">

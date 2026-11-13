@@ -14,6 +14,8 @@ interface ItemNavegacao {
   rotulo: string;
   icone: typeof BedDouble;
   perfis: PerfilLista[];
+  /** Modo TV: escondido em dispositivo móvel. */
+  apenasTelaGrande?: boolean;
 }
 
 type PerfilLista = 'ADMIN' | 'NIR' | 'SETOR' | 'CAMAREIRA' | 'HIGIENIZACAO' | 'GESTAO_HIGIENIZACAO';
@@ -27,7 +29,7 @@ const ITENS: ItemNavegacao[] = [
   { para: '/reservas', rotulo: 'Minhas reservas', icone: ClipboardList, perfis: ['SETOR'] },
   { para: '/vestir', rotulo: 'Vestir leito', icone: BedDouble, perfis: ['CAMAREIRA'] },
   { para: '/situacao-leitos', rotulo: 'Situação dos leitos', icone: ListChecks, perfis: ['CAMAREIRA', 'GESTAO_HIGIENIZACAO', 'ADMIN'] },
-  { para: '/tv/leitos', rotulo: 'Quadro de leitos', icone: LayoutDashboard, perfis: ['GESTAO_HIGIENIZACAO', 'ADMIN'] },
+  { para: '/tv/leitos', rotulo: 'Quadro de leitos', icone: LayoutDashboard, perfis: ['GESTAO_HIGIENIZACAO', 'ADMIN'], apenasTelaGrande: true },
   { para: '/carrinho', rotulo: 'Carrinho de higienização', icone: MonitorPlay, perfis: ['HIGIENIZACAO'] },
   { para: '/cadastros/leitos', rotulo: 'Leitos', icone: BedDouble, perfis: ['ADMIN'] },
   { para: '/cadastros/setores', rotulo: 'Setores', icone: Building2, perfis: ['ADMIN'] },
@@ -112,6 +114,7 @@ export function Layout(): ReactNode {
               className={({ isActive }) =>
                 cn(
                   'flex items-center gap-2 rounded-md px-3 py-2 text-sm',
+                  item.apenasTelaGrande && 'hidden lg:flex',
                   isActive ? 'bg-primary text-primary-foreground' : 'hover:bg-accent',
                 )
               }
