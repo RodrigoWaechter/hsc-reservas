@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { BedDouble, ClipboardList, ListChecks, Building2, IdCard, Settings2, QrCode, MonitorPlay, UserCog, ChevronRight, Timer, LayoutDashboard, ClipboardCheck } from 'lucide-react';
+import { BedDouble, ClipboardList, ListChecks, Building2, IdCard, Settings2, QrCode, MonitorPlay, UserCog, ChevronRight, Timer, LayoutDashboard, ClipboardCheck, BellRing } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import type { Perfil } from '@/lib/tipos';
 
@@ -61,6 +61,12 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
   {
     perfis: ['CAMAREIRA'],
     itens: [
+      {
+        para: '/demandas',
+        titulo: 'Demandas',
+        descricao: 'Mande leitos para os carrinhos e assuma os que vai vestir',
+        icone: BellRing,
+      },
       {
         para: '/vestir',
         titulo: 'Vestir leito',

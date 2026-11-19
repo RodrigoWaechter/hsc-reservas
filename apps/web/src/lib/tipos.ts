@@ -180,6 +180,30 @@ export interface SituacaoLeito {
   ultima_limpeza_tipo: string | null;
   manutencao_pendente: boolean;
   nao_conformes_pendentes: number;
+  demanda_id: string | null;
+  demanda_em: string | null;
+  demanda_carrinho: string | null;
+  demanda_carrinho_id: string | null;
+  demanda_camareira: string | null;
+  demanda_camareira_id: string | null;
+}
+
+export interface Carrinho {
+  id: string;
+  nome: string;
+}
+
+export interface DemandaCarrinho {
+  id: string;
+  criado_em: string;
+  leito_id: string;
+  leito: string;
+  setor: string;
+  descricao_acomodacao: string | null;
+  prioridade: number | null;
+  isolamento: string | null;
+  reserva_observacao: string | null;
+  designada_por: string | null;
 }
 
 export interface ExecucaoAberta {

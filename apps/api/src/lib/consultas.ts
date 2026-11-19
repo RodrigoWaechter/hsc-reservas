@@ -118,7 +118,10 @@ export const SITUACAO_LEITOS_SQL = `
            AS ultima_limpeza_tipo,
          l.estado = 'PRONTO' AND coalesce(ult.manutencao, 0) > 0 AS manutencao_pendente,
          CASE WHEN l.estado = 'PRONTO' THEN coalesce(ult.nao_conformes, 0) ELSE 0 END
-           AS nao_conformes_pendentes
+           AS nao_conformes_pendentes,
+         d.id AS demanda_id, d.criado_em AS demanda_em, uc.nome AS demanda_carrinho,
+         d.carrinho_id AS demanda_carrinho_id, app.nome_colaboradora(d.colaborador_id) AS demanda_camareira,
+         d.colaborador_id AS demanda_camareira_id
   FROM app.leito l
   JOIN app.setor s ON s.id = l.setor_id
   LEFT JOIN app.reserva r ON r.leito_id = l.id AND r.estado IN ('SEM_LEITO', 'LEITO_DEFINIDO')
@@ -136,6 +139,23 @@ export const SITUACAO_LEITOS_SQL = `
       WHERE ex.leito_id = l.id ORDER BY ck.preenchido_em DESC LIMIT 1
     )
   ) ult ON true
+  LEFT JOIN app.demanda d ON d.leito_id = l.id AND d.encerrada_em IS NULL
+    AND d.etapa = CASE l.estado WHEN 'SUJO' THEN 'LIMPEZA'::app.execucao_etapa
+                                WHEN 'LIMPO' THEN 'VESTIR'::app.execucao_etapa END
+  LEFT JOIN app.usuario uc ON uc.id = d.carrinho_id
   WHERE l.ativo AND ($1::uuid IS NULL OR l.setor_id = $1::uuid)
   ORDER BY s.nome, l.identificacao
+`;
+
+export const DEMANDAS_CARRINHO_SQL = `
+  SELECT d.id, d.criado_em, l.id AS leito_id, l.identificacao AS leito, s.nome AS setor,
+         l.descricao_acomodacao, r.prioridade, r.isolamento, r.observacao AS reserva_observacao,
+         app.nome_colaboradora(d.colaborador_id) AS designada_por
+  FROM app.demanda d
+  JOIN app.leito l ON l.id = d.leito_id
+  JOIN app.setor s ON s.id = l.setor_id
+  LEFT JOIN app.reserva r ON r.leito_id = l.id AND r.estado IN ('SEM_LEITO', 'LEITO_DEFINIDO')
+  WHERE d.encerrada_em IS NULL AND d.etapa = 'LIMPEZA' AND d.carrinho_id = $1
+    AND l.ativo AND l.estado = 'SUJO'
+  ORDER BY r.prioridade NULLS LAST, d.criado_em
 `;

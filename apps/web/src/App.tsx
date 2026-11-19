@@ -15,6 +15,7 @@ import { PaginaTV } from '@/paginas/tv';
 import { PaginaReservas } from '@/paginas/reservas';
 import { PaginaFila } from '@/paginas/fila';
 import { PaginaVestir } from '@/paginas/vestir';
+import { PaginaDemandas } from '@/paginas/demandas';
 import { PaginaSituacaoLeitos } from '@/paginas/situacao-leitos';
 import { PaginaTvLeitos } from '@/paginas/tv-leitos';
 import { PaginaCarrinho } from '@/paginas/carrinho';
@@ -73,6 +74,7 @@ export function App() {
             </Route>
             <Route element={<ExigirPerfil perfis={['CAMAREIRA']} />}>
               <Route path="/vestir" element={<PaginaVestir />} />
+              <Route path="/demandas" element={<PaginaDemandas />} />
             </Route>
             <Route
               element={

@@ -53,7 +53,8 @@ const CHAVE_POR_TABELA: Record<string, readonly (readonly string[])[]> = {
   tipo_leito: [['tipos-leito']],
   convenio: [['convenios']],
   reserva: [['leitos'], ['reservas'], ['fila']],
-  execucao: [['leitos'], ['reservas'], ['fila'], ['execucoes']],
+  execucao: [['leitos'], ['reservas'], ['fila'], ['execucoes'], ['demandas']],
+  demanda: [['leitos'], ['demandas']],
 };
 
 export function useInvalidacaoTempoReal(): void {

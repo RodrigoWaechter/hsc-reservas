@@ -1,11 +1,12 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { BedDouble, Building2, ClipboardList, History, IdCard, LayoutGrid, ListChecks, ClipboardCheck, LogOut, Menu, MonitorPlay, QrCode, LayoutDashboard, Settings2, Timer, UserCog, X } from 'lucide-react';
+import { BedDouble, BellRing, Building2, ClipboardList, History, IdCard, LayoutGrid, ListChecks, ClipboardCheck, LogOut, Menu, MonitorPlay, QrCode, LayoutDashboard, Settings2, Timer, UserCog, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth';
 import { useInvalidacaoTempoReal } from '@/lib/dados';
+import { pendentesCamareira, useAvisoNovas, useSituacaoParaDemandas } from '@/lib/demandas';
 import { FaixaOffline } from '@/componentes/faixa-offline';
 import { PERFIS } from '@/lib/tipos';
 
@@ -25,6 +26,7 @@ const ITENS: ItemNavegacao[] = [
   { para: '/historico', rotulo: 'Histórico', icone: History, perfis: ['NIR', 'ADMIN'] },
   { para: '/fila', rotulo: 'Fila de trabalho', icone: ListChecks, perfis: ['NIR', 'ADMIN'] },
   { para: '/reservas', rotulo: 'Minhas reservas', icone: ClipboardList, perfis: ['SETOR'] },
+  { para: '/demandas', rotulo: 'Demandas', icone: BellRing, perfis: ['CAMAREIRA'] },
   { para: '/vestir', rotulo: 'Vestir leito', icone: BedDouble, perfis: ['CAMAREIRA'] },
   { para: '/situacao-leitos', rotulo: 'Situação dos leitos', icone: ListChecks, perfis: ['CAMAREIRA', 'GESTAO_HIGIENIZACAO', 'ADMIN'] },
   { para: '/tv/leitos', rotulo: 'Quadro de leitos', icone: LayoutDashboard, perfis: ['GESTAO_HIGIENIZACAO', 'ADMIN'] },
@@ -46,6 +48,19 @@ export function Layout(): ReactNode {
   const [menuAberto, setMenuAberto] = useState(false);
 
   useInvalidacaoTempoReal();
+  const ehCamareira = usuario?.perfil === 'CAMAREIRA';
+  const situacao = useSituacaoParaDemandas(ehCamareira);
+  const pendentes = useMemo(
+    () => (ehCamareira && situacao.data ? pendentesCamareira(situacao.data) : undefined),
+    [ehCamareira, situacao.data],
+  );
+  const chavesPendentes = useMemo(
+    () => pendentes?.map((l) => `${l.leito_id}:${l.estado}`),
+    [pendentes],
+  );
+  useAvisoNovas(chavesPendentes, (n) =>
+    n === 1 ? 'Nova demanda: 1 leito esperando' : `Novas demandas: ${n} leitos esperando`,
+  );
 
   if (!usuario) return null;
 
@@ -120,6 +135,11 @@ export function Layout(): ReactNode {
             >
               <item.icone className="size-4 shrink-0" />
               {item.rotulo}
+              {item.para === '/demandas' && (pendentes?.length ?? 0) > 0 && (
+                <span className="ml-auto rounded-full bg-red-600 px-2 text-xs font-semibold text-white">
+                  {pendentes?.length}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
