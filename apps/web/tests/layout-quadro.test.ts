@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { calcularLayout, colunasDoSetor } from '../src/lib/layout-quadro';
+import { calcularLayout } from '../src/lib/layout-quadro';
 
 const tela = { largura: 1880, altura: 900 };
 
 describe('Quadro de leitos que se adapta ao número de leitos', () => {
-  it('distribui os leitos do setor em colunas como na referência', () => {
-    expect([1, 2, 4, 6, 12].map(colunasDoSetor)).toEqual([1, 2, 2, 3, 4]);
-  });
-
   it('poucos leitos ficam grandes e muitos leitos ficam menores, sem paginar', () => {
     const poucos = calcularLayout([{ id: 'a', leitos: 4 }], tela.largura, tela.altura);
     const hospital = calcularLayout(

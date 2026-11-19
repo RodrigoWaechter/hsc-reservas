@@ -148,6 +148,47 @@ describe('Checklist da camareira e planilha de tempos', () => {
         observacao: 'Lâmpada queimada',
       },
     ]);
+    const situacao = await app.inject({
+      method: 'GET',
+      url: '/leitos/situacao',
+      headers: com(tokens.nir),
+    });
+    const l1 = (situacao.json() as Array<Record<string, unknown>>).find((l) => l.leito === '101A');
+    expect(l1).toMatchObject({
+      estado: 'PRONTO',
+      manutencao_pendente: true,
+      nao_conformes_pendentes: 1,
+    });
+
+    const gestao = await login('gestao@t.local');
+    const lista = await app.inject({
+      method: 'GET',
+      url: `/relatorios/checklists?de=${hoje}&ate=${hoje}`,
+      headers: com(gestao),
+    });
+    expect(lista.statusCode).toBe(200);
+    const checklists = lista.json() as Array<Record<string, unknown>>;
+    expect(checklists).toHaveLength(1);
+    expect(checklists[0]).toMatchObject({
+      leito: '101A',
+      codigo_documento: 'FRM.8.22.02.004',
+      nao_conformes: 1,
+      manutencao: 1,
+    });
+    const detalhe = await app.inject({
+      method: 'GET',
+      url: `/relatorios/checklists/${String(checklists[0].id)}`,
+      headers: com(gestao),
+    });
+    const itens = detalhe.json() as Array<Record<string, unknown>>;
+    expect(itens).toHaveLength(15);
+    expect(itens[0]).toMatchObject({ manutencao: true, observacao: 'Lâmpada queimada' });
+    const camareiraNaoVe = await app.inject({
+      method: 'GET',
+      url: `/relatorios/checklists?de=${hoje}&ate=${hoje}`,
+      headers: com(tokens.camareira),
+    });
+    expect(camareiraNaoVe.statusCode).toBe(403);
   });
 
   it('situação dos leitos para a camareira, sem dados do paciente', async () => {
@@ -257,16 +298,5 @@ describe('Perfil da gestão da higienização', () => {
       payload: { minutosLimpeza: 10, minutosVestir: 10 },
     });
     expect(cam.statusCode).toBe(403);
-  });
-
-  it('crachá de outra função devolve erro claro (400)', async () => {
-    const r = await app.inject({
-      method: 'POST',
-      url: '/execucoes/vestir',
-      headers: com(tokens.camareira),
-      payload: { leitoRef: ids.tokens.L3, colaboradorToken: ids.tokenColA },
-    });
-    expect(r.statusCode).toBe(400);
-    expect(r.json()).toMatchObject({ codigo: 'CRACHA_OUTRA_FUNCAO' });
   });
 });

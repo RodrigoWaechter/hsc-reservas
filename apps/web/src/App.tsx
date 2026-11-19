@@ -10,6 +10,7 @@ import { PaginaInicio } from '@/paginas/inicio';
 import { PaginaPainel } from '@/paginas/painel';
 import { PaginaConsultas } from '@/paginas/consultas';
 import { PaginaHistorico } from '@/paginas/historico';
+import { PaginaChecklists } from '@/paginas/checklists';
 import { PaginaTV } from '@/paginas/tv';
 import { PaginaReservas } from '@/paginas/reservas';
 import { PaginaFila } from '@/paginas/fila';
@@ -84,6 +85,7 @@ export function App() {
             <Route element={<ExigirPerfil perfis={['ADMIN', 'GESTAO_HIGIENIZACAO']} />}>
               <Route path="/cadastros/colaboradoras" element={<PaginaColaboradoras />} />
               <Route path="/metas" element={<PaginaMetas />} />
+              <Route path="/checklists" element={<PaginaChecklists />} />
             </Route>
             <Route element={<ExigirPerfil perfis={['HIGIENIZACAO']} />}>
               <Route path="/carrinho" element={<PaginaCarrinho />} />

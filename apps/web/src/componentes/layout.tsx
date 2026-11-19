@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { BedDouble, Building2, ClipboardList, History, IdCard, LayoutGrid, ListChecks, LogOut, Menu, MonitorPlay, QrCode, LayoutDashboard, Settings2, Timer, UserCog, X } from 'lucide-react';
+import { BedDouble, Building2, ClipboardList, History, IdCard, LayoutGrid, ListChecks, ClipboardCheck, LogOut, Menu, MonitorPlay, QrCode, LayoutDashboard, Settings2, Timer, UserCog, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth';
@@ -34,6 +34,7 @@ const ITENS: ItemNavegacao[] = [
   { para: '/cadastros/usuarios', rotulo: 'Usuários', icone: UserCog, perfis: ['ADMIN'] },
   { para: '/cadastros/colaboradoras', rotulo: 'Colaboradoras', icone: IdCard, perfis: ['ADMIN', 'GESTAO_HIGIENIZACAO'] },
   { para: '/metas', rotulo: 'Metas de tempo', icone: Timer, perfis: ['ADMIN', 'GESTAO_HIGIENIZACAO'] },
+  { para: '/checklists', rotulo: 'Checklists', icone: ClipboardCheck, perfis: ['ADMIN', 'GESTAO_HIGIENIZACAO'] },
   { para: '/cadastros/listas', rotulo: 'Listas de apoio', icone: Settings2, perfis: ['ADMIN'] },
   { para: '/cadastros/etiquetas', rotulo: 'Etiquetas QR', icone: QrCode, perfis: ['ADMIN'] },
 ];
@@ -59,7 +60,7 @@ export function Layout(): ReactNode {
         <header className="flex items-center justify-between border-b bg-card px-4 py-2">
           <p className="text-sm font-semibold">Carrinho de higienização</p>
           <div className="flex items-center gap-2">
-            <p className="text-xs text-muted-foreground">{usuario.nome}</p>
+            <p className="hidden text-xs text-muted-foreground sm:block">{usuario.nome}</p>
             <Button
               variant="ghost"
               size="sm"
@@ -84,7 +85,7 @@ export function Layout(): ReactNode {
     <div className="flex min-h-screen">
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r bg-card p-4 transition-transform md:static md:translate-x-0',
+          'fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r bg-card p-4 transition-transform lg:static lg:translate-x-0',
           menuAberto ? 'translate-x-0' : '-translate-x-full',
         )}
       >
@@ -96,7 +97,7 @@ export function Layout(): ReactNode {
           <Button
             variant="ghost"
             size="icon"
-            className="md:hidden"
+            className="lg:hidden"
             onClick={() => setMenuAberto(false)}
             aria-label="Fechar menu"
           >
@@ -126,7 +127,7 @@ export function Layout(): ReactNode {
 
       {menuAberto && (
         <div
-          className="fixed inset-0 z-30 bg-black/40 md:hidden"
+          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
           onClick={() => setMenuAberto(false)}
           aria-hidden="true"
         />
@@ -138,7 +139,7 @@ export function Layout(): ReactNode {
           <Button
             variant="ghost"
             size="icon"
-            className="md:hidden"
+            className="lg:hidden"
             onClick={() => setMenuAberto(true)}
             aria-label="Abrir menu"
           >

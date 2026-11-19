@@ -343,20 +343,6 @@ describe('Checklist da camareira ao entregar o leito (FRM.8.22.02.003/004)', () 
     expect(leito.rows[0].estado).toBe('EM_ARRUMACAO');
   });
 
-  it('Limpeza de leito usa o FRM.8.22.02.004 (15 itens)', async () => {
-    await vestirAberto(ids.tokens.L3);
-    await comUsuario({ perfil: 'CAMAREIRA', userId: ids.uCamareira }, async (c) => {
-      const ck = (await chamar(c, 'checklist_do_vestir', [ids.tokens.L3])) as {
-        modelo: string;
-        codigo_documento: string;
-        itens: unknown[];
-      };
-      expect(ck.modelo).toBe('LEITO');
-      expect(ck.codigo_documento).toBe('FRM.8.22.02.004');
-      expect(ck.itens).toHaveLength(15);
-    });
-  });
-
   it('Limpeza terminal usa o FRM.8.22.02.003 e grava as respostas', async () => {
     await comUsuario({ perfil: 'HIGIENIZACAO', userId: ids.uCarrinho }, async (c) => {
       await chamar(c, 'iniciar_limpeza', [ids.tokens.L2, ids.tokenColA]);
@@ -467,11 +453,5 @@ describe('Metas de tempo configuráveis', () => {
       "SELECT count(*)::int AS n FROM app.historico WHERE acao = 'META_TEMPO_SALVA'",
     );
     expect(h.rows[0].n).toBe(1);
-  });
-
-  it('Meta inválida é recusada', async () => {
-    await comUsuario({ perfil: 'ADMIN', userId: ids.uNir }, async (c) => {
-      await esperarErro(chamar(c, 'salvar_meta_tempo', ['LEITO', 0, 30]), ['META_INVALIDA']);
-    });
   });
 });

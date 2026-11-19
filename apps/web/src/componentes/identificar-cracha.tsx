@@ -66,7 +66,7 @@ export function IdentificarCracha({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+    <div className="ampliar-toque mx-auto flex w-full max-w-md flex-col gap-4 md:max-w-xl">
       <div className="rounded-xl border bg-card p-4 text-center">
         <p className="text-lg font-semibold">Leia seu crachá</p>
         <p className="text-sm text-muted-foreground">QR pessoal {rotulo}.</p>
@@ -85,7 +85,12 @@ export function IdentificarCracha({
           </p>
           <div className="flex flex-wrap gap-2">
             {ativas.map((c) => (
-              <Button key={c.id} variant="outline" size="sm" onClick={() => aoLer(c.qrToken)}>
+              <Button
+                key={c.id}
+                variant="outline"
+                className="h-11 px-4 text-base"
+                onClick={() => aoLer(c.qrToken)}
+              >
                 {c.nome}
               </Button>
             ))}

@@ -115,7 +115,10 @@ export const SITUACAO_LEITOS_SQL = `
          coalesce(app.nome_colaboradora(e.inicio_colaborador_id), ue.nome) AS etapa_responsavel,
          CASE WHEN e.id IS NOT NULL THEN ${META_ETAPA_SQL} END AS etapa_meta_minutos,
          CASE WHEN l.estado = 'LIMPO' THEN app.tipo_ultima_limpeza(l.id)::text END
-           AS ultima_limpeza_tipo
+           AS ultima_limpeza_tipo,
+         l.estado = 'PRONTO' AND coalesce(ult.manutencao, 0) > 0 AS manutencao_pendente,
+         CASE WHEN l.estado = 'PRONTO' THEN coalesce(ult.nao_conformes, 0) ELSE 0 END
+           AS nao_conformes_pendentes
   FROM app.leito l
   JOIN app.setor s ON s.id = l.setor_id
   LEFT JOIN app.reserva r ON r.leito_id = l.id AND r.estado IN ('SEM_LEITO', 'LEITO_DEFINIDO')
@@ -124,6 +127,15 @@ export const SITUACAO_LEITOS_SQL = `
   LEFT JOIN app.setor so ON so.id = r.setor_origem_id
   LEFT JOIN app.execucao e ON e.leito_id = l.id AND e.fim_em IS NULL
   LEFT JOIN app.usuario ue ON ue.id = e.inicio_por
+  LEFT JOIN LATERAL (
+    SELECT count(*) FILTER (WHERE NOT cr.conforme)::int AS nao_conformes,
+           count(*) FILTER (WHERE cr.manutencao)::int AS manutencao
+    FROM app.checklist_resposta cr
+    WHERE cr.checklist_id = (
+      SELECT ck.id FROM app.checklist ck JOIN app.execucao ex ON ex.id = ck.execucao_id
+      WHERE ex.leito_id = l.id ORDER BY ck.preenchido_em DESC LIMIT 1
+    )
+  ) ult ON true
   WHERE l.ativo AND ($1::uuid IS NULL OR l.setor_id = $1::uuid)
   ORDER BY s.nome, l.identificacao
 `;

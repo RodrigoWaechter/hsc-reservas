@@ -146,7 +146,7 @@ export function PaginaCarrinho(): ReactNode {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+    <div className="ampliar-toque mx-auto flex w-full max-w-md flex-col gap-4 md:max-w-xl">
       <FaixaCracha
         cracha={cracha}
         legenda="Crachá lido — aponte para o QR do leito"

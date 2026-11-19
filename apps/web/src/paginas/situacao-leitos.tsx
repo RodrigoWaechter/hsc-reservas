@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LayoutDashboard } from 'lucide-react';
+import { LayoutDashboard, TriangleAlert, Wrench } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -93,6 +93,22 @@ function CartaoLeito({ item, agora }: { item: SituacaoLeito; agora: Date }): Rea
         </div>
       )}
 
+      {item.estado === 'PRONTO' && item.nao_conformes_pendentes > 0 && (
+        <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-red-700">
+          <TriangleAlert className="size-4" />
+          {item.nao_conformes_pendentes === 1
+            ? '1 item não conforme no checklist'
+            : `${item.nao_conformes_pendentes} itens não conformes no checklist`}
+        </p>
+      )}
+
+      {item.estado === 'PRONTO' && item.manutencao_pendente && (
+        <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-amber-700">
+          <Wrench className="size-4" />
+          Item marcado para manutenção no checklist
+        </p>
+      )}
+
       {item.estado === 'LIMPO' && item.ultima_limpeza_tipo && (
         <p className="mt-1.5 text-sm text-muted-foreground">
           {TIPOS_LIMPEZA[item.ultima_limpeza_tipo] ?? item.ultima_limpeza_tipo} concluída
@@ -138,9 +154,9 @@ export function PaginaSituacaoLeitos(): ReactNode {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="ampliar-toque mx-auto max-w-3xl">
       <div className="mb-3 flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-full sm:basis-0">
           <h1 className="text-xl font-semibold">Situação dos leitos</h1>
           <p className="text-sm text-muted-foreground">
             Do Sujo ao Pronto, em tempo real. Leitos reservados e com prioridade aparecem primeiro.

@@ -17,9 +17,9 @@ export const COR_ESTADO: Record<Estado, { borda: string; selo: string; ponto: st
   },
   LIMPO: { borda: 'border-l-sky-500', selo: 'bg-sky-100 text-sky-800', ponto: 'bg-sky-500' },
   EM_ARRUMACAO: {
-    borda: 'border-l-violet-500',
-    selo: 'bg-violet-100 text-violet-800',
-    ponto: 'bg-violet-500',
+    borda: 'border-l-purple-900',
+    selo: 'bg-purple-200 text-purple-950',
+    ponto: 'bg-purple-900',
   },
   PRONTO: {
     borda: 'border-l-green-600',

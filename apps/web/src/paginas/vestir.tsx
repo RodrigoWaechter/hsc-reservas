@@ -165,7 +165,7 @@ export function PaginaVestir(): ReactNode {
   const meus = emArrumacao.filter((e) => e.inicio_colaborador_id === cracha.id);
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+    <div className="ampliar-toque mx-auto flex w-full max-w-md flex-col gap-4 md:max-w-xl">
       <div className="flex flex-col gap-3">
         <div>
           <h1 className="text-xl font-semibold">Vestir leito</h1>
@@ -201,7 +201,7 @@ export function PaginaVestir(): ReactNode {
       </div>
 
       {meus.length > 0 && (
-        <div className="mx-auto w-full max-w-md rounded-xl border bg-card p-3">
+        <div className="mx-auto w-full max-w-md rounded-xl border bg-card p-3 md:max-w-xl">
           <p className="mb-2 text-sm font-medium">Seus vestires em andamento</p>
           <div className="flex flex-col gap-2">
             {meus.map((e) => (
