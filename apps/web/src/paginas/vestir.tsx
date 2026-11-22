@@ -18,6 +18,7 @@ import { DialogoChecklistVestir, type ChecklistPreenchido } from '@/componentes/
 import { CronometroMeta } from '@/componentes/cronometro-meta';
 import { FaixaCracha, IdentificarCracha, useCrachaSessao } from '@/componentes/identificar-cracha';
 import { LeitorQr } from '@/componentes/leitor-qr';
+import { ProximoVestir } from '@/componentes/proximo-vestir';
 import { apiFetch, ErroApi } from '@/lib/api';
 import { useExecucoesAbertas, useFila } from '@/lib/dados';
 import { normalizarCodigo } from '@/lib/logica-carrinho';
@@ -171,8 +172,7 @@ export function PaginaVestir(): ReactNode {
           <h1 className="text-xl font-semibold">Vestir leito</h1>
           <p className="text-sm text-muted-foreground">
             Leia o QR do leito para iniciar e, ao terminar, leia de novo e preencha o checklist
-            antes de entregar o leito (RF35/RF36). Os leitos a vestir aparecem em Situação dos
-            leitos.
+            antes de entregar o leito (RF35/RF36). Os leitos a vestir aparecem em Demandas.
           </p>
         </div>
         <FaixaCracha
@@ -217,6 +217,7 @@ export function PaginaVestir(): ReactNode {
           </div>
         </div>
       )}
+      <ProximoVestir colaboradorId={cracha.id} ocupado={meus.length > 0} />
       <Dialog open={manualAberto} onOpenChange={setManualAberto}>
         <DialogContent className="max-w-sm">
           <DialogHeader>

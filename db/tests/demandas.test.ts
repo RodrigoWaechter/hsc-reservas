@@ -29,6 +29,12 @@ describe('Demandas da camareira', () => {
       await chamar(c, 'iniciar_limpeza', [ids.tokens.L1, ids.tokenColA]);
     });
     expect(await abertas(ids.leitos.L1)).toEqual([]);
+    const encerrada = await ownerPool.query(
+      `SELECT d.encerramento, d.encerrada_em = e.inicio_em AS mesmo_horario
+       FROM app.demanda d JOIN app.execucao e ON e.id = d.execucao_id WHERE d.leito_id = $1`,
+      [ids.leitos.L1],
+    );
+    expect(encerrada.rows).toEqual([{ encerramento: 'INICIADA', mesmo_horario: true }]);
   });
 
   it('recusa leito que não está sujo e usuário que não é carrinho', async () => {

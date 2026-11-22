@@ -44,7 +44,7 @@ function SelosReserva({ item }: { item: SituacaoLeito }): ReactNode {
           {ROTULO_PRIORIDADE[item.prioridade] ?? `P${item.prioridade}`}
         </Badge>
       )}
-      <Badge variant="secondary">Reservado</Badge>
+      {item.prioridade === null && <Badge variant="secondary">Reservado</Badge>}
       {item.isolamento && (
         <Badge className="bg-amber-100 text-amber-900 hover:bg-amber-100">
           Isolamento: {item.isolamento}
@@ -101,8 +101,7 @@ export function PaginaDemandas(): ReactNode {
   const [ocupado, setOcupado] = useState(false);
   const [aba, setAba] = useState<'VESTIR' | 'LIMPAR'>('VESTIR');
   const [texto, setTexto] = useState('');
-  const [soReservados, setSoReservados] = useState(false);
-  const [filtroResponsavel, setFiltroResponsavel] = useState<'todos' | 'sem' | 'meus'>('todos');
+  const [verTodos, setVerTodos] = useState(false);
   const consulta = useSituacaoLeitos();
   const carrinhos = useQuery({
     queryKey: ['demandas', 'carrinhos'],
@@ -118,17 +117,16 @@ export function PaginaDemandas(): ReactNode {
     [leitos],
   );
   const busca = normalizar(texto);
+  const todos = verTodos || busca !== '';
   const filtrados = leitos.filter(
-    (l) =>
-      (!setor || l.setor_id === setor) &&
-      (!busca || normalizar(l.leito).includes(busca)) &&
-      (!soReservados || l.reserva_id !== null) &&
-      (filtroResponsavel === 'todos' ||
-        (filtroResponsavel === 'sem' && !l.demanda_id) ||
-        (filtroResponsavel === 'meus' && l.demanda_camareira_id === cracha?.id)),
+    (l) => (!setor || l.setor_id === setor) && (!busca || normalizar(l.leito).includes(busca)),
   );
-  const paraLimpar = filtrados.filter((l) => l.estado === 'SUJO').sort(ordenarLeitos);
-  const paraVestir = filtrados.filter((l) => l.estado === 'LIMPO').sort(ordenarLeitos);
+  const paraLimpar = filtrados
+    .filter((l) => l.estado === 'SUJO' && (todos || (l.reserva_id !== null && !l.demanda_id)))
+    .sort(ordenarLeitos);
+  const paraVestir = filtrados
+    .filter((l) => l.estado === 'LIMPO' && (todos || !l.demanda_id))
+    .sort(ordenarLeitos);
   const lista = aba === 'VESTIR' ? paraVestir : paraLimpar;
 
   async function enviar(caminho: string, corpo: object, sucesso: string): Promise<void> {
@@ -152,13 +150,7 @@ export function PaginaDemandas(): ReactNode {
     <div className="ampliar-toque mx-auto flex max-w-3xl flex-col gap-4">
       <FaixaCracha cracha={cracha} legenda="Demandas" aoTrocar={() => setCracha(null)} />
 
-      <div>
-        <h1 className="text-xl font-semibold">Demandas</h1>
-        <p className="text-sm text-muted-foreground">
-          Assuma os leitos limpos que vai vestir e mande os sujos para um carrinho. Reservados
-          aparecem primeiro.
-        </p>
-      </div>
+      <h1 className="text-xl font-semibold">Demandas</h1>
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
@@ -208,40 +200,29 @@ export function PaginaDemandas(): ReactNode {
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ['todos', 'Todos'],
-            ['sem', aba === 'VESTIR' ? 'Sem camareira' : 'Sem carrinho'],
-            ['meus', aba === 'VESTIR' ? 'Comigo' : 'Designados por mim'],
-          ] as const
-        ).map(([valor, rotulo]) => (
-          <Button
-            key={valor}
-            size="sm"
-            variant={filtroResponsavel === valor ? 'secondary' : 'ghost'}
-            className={cn(
-              'rounded-full border',
-              filtroResponsavel === valor && 'border-foreground',
-            )}
-            onClick={() => setFiltroResponsavel(valor)}
-          >
-            {rotulo}
-          </Button>
-        ))}
+      <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+        <span>
+          {todos
+            ? 'Todos os leitos'
+            : aba === 'VESTIR'
+              ? 'Leitos limpos sem camareira'
+              : 'Leitos reservados sem carrinho'}
+        </span>
         <Button
+          variant="link"
           size="sm"
-          variant={soReservados ? 'secondary' : 'ghost'}
-          className={cn('rounded-full border', soReservados && 'border-foreground')}
-          onClick={() => setSoReservados((v) => !v)}
+          className="h-auto p-0"
+          onClick={() => setVerTodos(!verTodos)}
         >
-          Só reservados
+          {verTodos ? 'Ver só pendentes' : 'Ver todos'}
         </Button>
       </div>
 
       {consulta.isLoading && <p className="text-sm text-muted-foreground">Carregando leitos…</p>}
       {!consulta.isLoading && lista.length === 0 && (
-        <p className="text-sm text-muted-foreground">Nenhum leito com esses filtros.</p>
+        <p className="text-sm text-muted-foreground">
+          {todos ? 'Nenhum leito encontrado.' : 'Nada pendente agora.'}
+        </p>
       )}
 
       <ul className="flex flex-col gap-2">

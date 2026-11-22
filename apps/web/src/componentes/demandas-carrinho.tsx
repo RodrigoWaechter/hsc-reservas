@@ -1,48 +1,59 @@
 import type { ReactNode } from 'react';
 import { BellRing } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { formatarDecorrido } from '@/lib/decorrido';
+import { useTick } from '@/lib/tique';
 import { ROTULO_PRIORIDADE, type DemandaCarrinho } from '@/lib/tipos';
 
-export function DemandasCarrinho({ demandas }: { demandas: DemandaCarrinho[] }): ReactNode {
+export function DemandasCarrinho({
+  demanda,
+  ocupado,
+}: {
+  demanda: DemandaCarrinho | undefined;
+  ocupado: boolean;
+}): ReactNode {
+  useTick(30000);
   return (
     <div className="rounded-xl border bg-card p-3">
       <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
         <BellRing className="size-4" />
-        Leitos para este carrinho ({demandas.length})
+        Próximo leito
       </p>
-      {demandas.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nenhum leito enviado pelas camareiras.</p>
+      {!demanda ? (
+        <p className="text-sm text-muted-foreground">
+          {ocupado
+            ? 'Finalize a limpeza em andamento para ver o próximo leito.'
+            : 'Nenhum leito enviado pelas camareiras.'}
+        </p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {demandas.map((d) => (
-            <li key={d.id} className="rounded-md border border-l-4 border-l-red-700 p-2">
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-lg leading-tight font-semibold">{d.leito}</span>
-                <span className="text-xs text-muted-foreground">
-                  {d.setor}
-                  {d.designada_por ? ` · enviado por ${d.designada_por}` : ''}
-                </span>
-              </div>
-              {(d.prioridade !== null || d.isolamento || d.reserva_observacao) && (
-                <div className="mt-1 flex flex-wrap gap-1.5">
-                  {d.prioridade !== null && (
-                    <Badge variant="outline">
-                      {ROTULO_PRIORIDADE[d.prioridade] ?? `P${d.prioridade}`}
-                    </Badge>
-                  )}
-                  {d.isolamento && (
-                    <Badge className="bg-amber-100 text-amber-900 hover:bg-amber-100">
-                      Isolamento: {d.isolamento}
-                    </Badge>
-                  )}
-                  {d.reserva_observacao && (
-                    <span className="text-xs text-muted-foreground">{d.reserva_observacao}</span>
-                  )}
-                </div>
+        <div className="rounded-md border border-l-4 border-l-red-700 p-3">
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-2xl leading-tight font-semibold">{demanda.leito}</span>
+            <span className="text-sm text-muted-foreground">{demanda.setor}</span>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Enviado{demanda.designada_por ? ` por ${demanda.designada_por}` : ''} há{' '}
+            {formatarDecorrido(demanda.criado_em, new Date())}. Vá até o leito e leia o QR para
+            começar.
+          </p>
+          {(demanda.prioridade !== null || demanda.isolamento || demanda.reserva_observacao) && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {demanda.prioridade !== null && (
+                <Badge variant="outline">
+                  {ROTULO_PRIORIDADE[demanda.prioridade] ?? `P${demanda.prioridade}`}
+                </Badge>
               )}
-            </li>
-          ))}
-        </ul>
+              {demanda.isolamento && (
+                <Badge className="bg-amber-100 text-amber-900 hover:bg-amber-100">
+                  Isolamento: {demanda.isolamento}
+                </Badge>
+              )}
+              {demanda.reserva_observacao && (
+                <span className="text-xs text-muted-foreground">{demanda.reserva_observacao}</span>
+              )}
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

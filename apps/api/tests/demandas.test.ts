@@ -91,6 +91,50 @@ describe('Demandas', () => {
     const l1 = situacao.json().find((l: { leito: string }) => l.leito === '101A');
     expect(l1).toMatchObject({ demanda_carrinho: 'Carrinho', demanda_camareira: 'Beatriz' });
 
+    await app.inject({
+      method: 'POST',
+      url: '/demandas/limpeza',
+      headers: com(tokens.camareira),
+      payload: {
+        leitoId: ids.leitos.L2,
+        carrinhoId: ids.uCarrinho,
+        colaboradorToken: ids.tokenCam,
+      },
+    });
+    const soUm = await app.inject({
+      method: 'GET',
+      url: '/demandas/carrinho',
+      headers: com(tokens.carrinho),
+    });
+    expect(soUm.json().map((d: { leito: string }) => d.leito)).toEqual(['101A']);
+
+    const inicio = await app.inject({
+      method: 'POST',
+      url: '/execucoes/limpeza',
+      headers: com(tokens.carrinho),
+      payload: { leitoRef: ids.tokens.L1, colaboradorToken: ids.tokenColA },
+    });
+    expect(inicio.statusCode).toBe(200);
+    const durante = await app.inject({
+      method: 'GET',
+      url: '/demandas/carrinho',
+      headers: com(tokens.carrinho),
+    });
+    expect(durante.json()).toEqual([]);
+    const hoje = new Date().toISOString().slice(0, 10);
+    const esperas = await app.inject({
+      method: 'GET',
+      url: `/relatorios/esperas?de=${hoje}&ate=${hoje}`,
+      headers: com(tokens.gestao),
+    });
+    expect(esperas.json().higienizacao).toHaveLength(1);
+    expect(esperas.json().higienizacao[0]).toMatchObject({
+      leito: '101A',
+      carrinho: 'Carrinho',
+      camareira: 'Beatriz',
+      espera_minutos: 0,
+    });
+
     const gestao = await app.inject({
       method: 'POST',
       url: '/demandas/vestir',

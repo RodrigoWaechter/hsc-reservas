@@ -43,7 +43,7 @@ export function PaginaCarrinho(): ReactNode {
     queryFn: () => apiFetch<DemandaCarrinho[]>('/demandas/carrinho'),
   });
   const idsDemandas = useMemo(() => consultaDemandas.data?.map((d) => d.id), [consultaDemandas.data]);
-  useAvisoNovas(idsDemandas, (n) => (n === 1 ? 'Novo leito para limpar' : `${n} novos leitos para limpar`));
+  useAvisoNovas(idsDemandas, () => 'Novo leito para limpar');
 
   const [cracha, setCracha] = useCrachaSessao('hsc.carrinho.cracha');
   const [painel, setPainel] = useState<Painel>({ tipo: 'nenhum' });
@@ -171,10 +171,15 @@ export function PaginaCarrinho(): ReactNode {
 
       <LeitorQr ativo onResult={aoLer} legenda="QR do leito" />
 
-      <DemandasCarrinho demandas={consultaDemandas.data ?? []} />
-
       <MinhasLimpezas
         execucoes={(consultaExecucoes.data ?? []).filter(
+          (e) => e.etapa === 'LIMPEZA' && e.inicio_colaborador_id === cracha.id,
+        )}
+      />
+
+      <DemandasCarrinho
+        demanda={consultaDemandas.data?.[0]}
+        ocupado={(consultaExecucoes.data ?? []).some(
           (e) => e.etapa === 'LIMPEZA' && e.inicio_colaborador_id === cracha.id,
         )}
       />

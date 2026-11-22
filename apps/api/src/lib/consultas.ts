@@ -157,5 +157,45 @@ export const DEMANDAS_CARRINHO_SQL = `
   LEFT JOIN app.reserva r ON r.leito_id = l.id AND r.estado IN ('SEM_LEITO', 'LEITO_DEFINIDO')
   WHERE d.encerrada_em IS NULL AND d.etapa = 'LIMPEZA' AND d.carrinho_id = $1
     AND l.ativo AND l.estado = 'SUJO'
+    AND NOT EXISTS (
+      SELECT 1 FROM app.execucao x
+      WHERE x.inicio_por = $1 AND x.etapa = 'LIMPEZA' AND x.fim_em IS NULL
+    )
   ORDER BY r.prioridade NULLS LAST, d.criado_em
+  LIMIT 1
+`;
+
+export const ESPERA_HIGIENIZACAO_SQL = `
+  SELECT d.id, l.identificacao AS leito, s.nome AS setor,
+         d.criado_em AS designada_em, e.inicio_em AS iniciada_em,
+         round(extract(epoch FROM e.inicio_em - d.criado_em) / 60)::int AS espera_minutos,
+         uc.nome AS carrinho, app.nome_colaboradora(d.colaborador_id) AS camareira,
+         app.nome_colaboradora(e.inicio_colaborador_id) AS higienizadora
+  FROM app.demanda d
+  JOIN app.execucao e ON e.id = d.execucao_id
+  JOIN app.leito l ON l.id = d.leito_id
+  JOIN app.setor s ON s.id = l.setor_id
+  LEFT JOIN app.usuario uc ON uc.id = d.carrinho_id
+  WHERE d.etapa = 'LIMPEZA' AND d.encerramento = 'INICIADA'
+    AND (e.inicio_em AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN $1::date AND $2::date
+  ORDER BY e.inicio_em DESC
+`;
+
+export const ESPERA_CAMAREIRA_SQL = `
+  SELECT e.id, l.identificacao AS leito, s.nome AS setor,
+         lp.fim_em AS limpo_em, d.criado_em AS assumida_em, e.inicio_em AS iniciada_em,
+         round(extract(epoch FROM e.inicio_em - lp.fim_em) / 60)::int AS espera_minutos,
+         app.nome_colaboradora(e.inicio_colaborador_id) AS camareira
+  FROM app.execucao e
+  JOIN app.leito l ON l.id = e.leito_id
+  JOIN app.setor s ON s.id = l.setor_id
+  JOIN LATERAL (
+    SELECT x.fim_em FROM app.execucao x
+    WHERE x.leito_id = e.leito_id AND x.etapa = 'LIMPEZA' AND x.fim_em <= e.inicio_em
+    ORDER BY x.fim_em DESC LIMIT 1
+  ) lp ON true
+  LEFT JOIN app.demanda d ON d.execucao_id = e.id
+  WHERE e.etapa = 'VESTIR'
+    AND (e.inicio_em AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN $1::date AND $2::date
+  ORDER BY e.inicio_em DESC
 `;

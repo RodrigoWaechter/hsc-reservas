@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { comContextoDoUsuario } from '../lib/contexto';
 import { ErroApp } from '../lib/erros';
+import { ESPERA_CAMAREIRA_SQL, ESPERA_HIGIENIZACAO_SQL } from '../lib/consultas';
 import { exigirAutenticacao, exigirPerfil } from '../auth/guardas';
 
 const Data = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use o formato AAAA-MM-DD');
@@ -77,6 +78,17 @@ export default async function registrarRotasRelatorios(app: FastifyInstance): Pr
       exigirPerfil(ctx, 'ADMIN', 'GESTAO_HIGIENIZACAO');
       const res = await c.query(CHECKLISTS_SQL, [consulta.de, consulta.ate]);
       return res.rows;
+    });
+  });
+
+  app.get('/relatorios/esperas', { preHandler: exigirAutenticacao }, async (req) => {
+    const consulta = ConsultaTempos.parse(req.query);
+    return comContextoDoUsuario(id(req), async (c, ctx) => {
+      exigirPerfil(ctx, 'ADMIN', 'GESTAO_HIGIENIZACAO');
+      const parametros = [consulta.de, consulta.ate];
+      const higienizacao = await c.query(ESPERA_HIGIENIZACAO_SQL, parametros);
+      const camareira = await c.query(ESPERA_CAMAREIRA_SQL, parametros);
+      return { higienizacao: higienizacao.rows, camareira: camareira.rows };
     });
   });
 

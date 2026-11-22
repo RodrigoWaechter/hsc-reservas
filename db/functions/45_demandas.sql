@@ -10,7 +10,7 @@ SET search_path = app, pg_temp
 AS $$
 BEGIN
   UPDATE app.demanda
-  SET encerrada_em = now(), encerramento = 'INICIADA'
+  SET encerrada_em = NEW.inicio_em, encerramento = 'INICIADA', execucao_id = NEW.id
   WHERE leito_id = NEW.leito_id AND etapa = NEW.etapa AND encerrada_em IS NULL;
   RETURN NULL;
 END;
