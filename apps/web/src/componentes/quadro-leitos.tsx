@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, TriangleAlert, Wrench } from 'lucide-react';
 import { ORDEM_ESTADOS, type Estado } from '@/componentes/situacao-leitos-comum';
 import {
   ASPECTO,
@@ -15,8 +15,8 @@ import { ESTADOS_LEITO, type SituacaoLeito } from '@/lib/tipos';
 const FUNDO: Record<Estado, string> = {
   SUJO: 'bg-red-700',
   EM_LIMPEZA: 'bg-amber-600',
-  LIMPO: 'bg-sky-700',
-  EM_ARRUMACAO: 'bg-indigo-600',
+  LIMPO: 'bg-sky-600',
+  EM_ARRUMACAO: 'bg-purple-900',
   PRONTO: 'bg-green-700',
 };
 
@@ -90,9 +90,17 @@ function Segmento({ estado, n }: { estado: Estado; n: number }): ReactNode {
   );
 }
 
-export function BarraEstados({ leitos }: { leitos: SituacaoLeito[] }): ReactNode {
+export function BarraEstados({
+  leitos,
+  className,
+}: {
+  leitos: SituacaoLeito[];
+  className?: string;
+}): ReactNode {
   return (
-    <div className="flex h-14 min-w-0 flex-1 overflow-hidden rounded-xl text-white">
+    <div
+      className={cn('flex h-14 min-w-0 flex-1 overflow-hidden rounded-xl text-white', className)}
+    >
       {ORDEM_ESTADOS.map((estado) => {
         const n = leitos.filter((l) => l.estado === estado).length;
         return n === 0 ? null : <Segmento key={estado} estado={estado} n={n} />;
@@ -116,6 +124,14 @@ function Quadrado({
       : null;
   const passou =
     minutos !== null && item.etapa_meta_minutos !== null && minutos > item.etapa_meta_minutos;
+  const texto = rotulo(item.leito);
+  const prioridade = item.reserva_id && item.prioridade !== null ? `P${item.prioridade}` : null;
+  const fontePrioridade = Math.max(tamanho * 0.13, 9);
+  const livre = tamanho * 0.84 - (prioridade ? fontePrioridade * 1.9 + tamanho * 0.04 : 0);
+  const fonteNumero = Math.max(Math.min(tamanho * 0.26, livre / (texto.length * 0.62)), 9);
+  const naoConformes = item.estado === 'PRONTO' ? item.nao_conformes_pendentes : 0;
+  const manutencao = item.estado === 'PRONTO' && item.manutencao_pendente;
+  const fonteSinal = Math.max(tamanho * 0.15, 10);
   return (
     <div
       className={cn('relative overflow-hidden rounded-lg text-white', FUNDO[item.estado])}
@@ -123,17 +139,40 @@ function Quadrado({
       title={item.leito}
     >
       <span
-        className="absolute top-[6%] left-[9%] font-bold leading-none"
-        style={{ fontSize: Math.max(tamanho * 0.26, 13) }}
+        className="absolute top-[6%] left-[8%] font-bold leading-none whitespace-nowrap"
+        style={{ fontSize: fonteNumero }}
       >
-        {rotulo(item.leito)}
+        {texto}
       </span>
-      {item.reserva_id && item.prioridade !== null && (
+      {prioridade && (
         <span
           className="absolute top-0 right-0 rounded-bl-md bg-white px-[0.35em] font-bold leading-snug text-black"
-          style={{ fontSize: Math.max(tamanho * 0.13, 9) }}
+          style={{ fontSize: fontePrioridade }}
         >
-          P{item.prioridade}
+          {prioridade}
+        </span>
+      )}
+      {(naoConformes > 0 || manutencao) && (
+        <span
+          className="absolute bottom-[8%] left-[8%] flex gap-[0.25em]"
+          style={{ fontSize: fonteSinal }}
+        >
+          {naoConformes > 0 && (
+            <span
+              title={`${naoConformes} item(ns) não conforme(s) no último checklist`}
+              className="rounded bg-white p-[0.2em] text-red-700"
+            >
+              <TriangleAlert style={{ width: '1.1em', height: '1.1em' }} />
+            </span>
+          )}
+          {manutencao && (
+            <span
+              title="Item marcado para manutenção no último checklist"
+              className="rounded bg-white p-[0.2em] text-amber-600"
+            >
+              <Wrench style={{ width: '1.1em', height: '1.1em' }} />
+            </span>
+          )}
         </span>
       )}
       {minutos !== null && (
@@ -284,6 +323,18 @@ export function QuadroLeitos({
             <Clock className="size-4" />
           </span>
           tempo em vermelho: passou da meta
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="rounded border border-amber-600/40 bg-white p-0.5 text-amber-600">
+            <Wrench className="size-4" />
+          </span>
+          pronto, com item para manutenção
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="rounded border border-red-700/40 bg-white p-0.5 text-red-700">
+            <TriangleAlert className="size-4" />
+          </span>
+          pronto, com item não conforme
         </span>
       </footer>
     </div>

@@ -178,6 +178,32 @@ export interface SituacaoLeito {
   etapa_responsavel: string | null;
   etapa_meta_minutos: number | null;
   ultima_limpeza_tipo: string | null;
+  manutencao_pendente: boolean;
+  nao_conformes_pendentes: number;
+  demanda_id: string | null;
+  demanda_em: string | null;
+  demanda_carrinho: string | null;
+  demanda_carrinho_id: string | null;
+  demanda_camareira: string | null;
+  demanda_camareira_id: string | null;
+}
+
+export interface Carrinho {
+  id: string;
+  nome: string;
+}
+
+export interface DemandaCarrinho {
+  id: string;
+  criado_em: string;
+  leito_id: string;
+  leito: string;
+  setor: string;
+  descricao_acomodacao: string | null;
+  prioridade: number | null;
+  isolamento: string | null;
+  reserva_observacao: string | null;
+  designada_por: string | null;
 }
 
 export interface ExecucaoAberta {
@@ -304,4 +330,26 @@ export interface MetaTempo {
   minutos_vestir: number | null;
   atualizado_em: string | null;
   atualizado_por_nome: string | null;
+}
+
+export interface ChecklistPreenchido {
+  id: string;
+  preenchido_em: string;
+  leito: string;
+  setor: string;
+  modelo: 'LEITO' | 'TERMINAL';
+  codigo_documento: string;
+  observacao: string | null;
+  camareira: string | null;
+  nao_conformes: number;
+  manutencao: number;
+}
+
+export interface RespostaChecklistPreenchido {
+  ordem: number;
+  grupo: string;
+  descricao: string;
+  conforme: boolean | null;
+  manutencao: boolean;
+  observacao: string | null;
 }

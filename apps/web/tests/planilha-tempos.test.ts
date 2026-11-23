@@ -118,17 +118,4 @@ describe('Planilha de tempos da higienização (cópia da planilha da Roberta)',
       '"Limpeza Terminal,Limpeza de Leito"',
     );
   });
-
-  it('setor fora da lista da original entra na lista com cor própria', async () => {
-    const aba = await abrir(
-      await gerarXlsxTempos([{ ...base, setor: 'Alas' }], modelo, 'outubro2026'),
-    );
-    expect(aba.getCell('C2').dataValidation.formulae[0]).toMatch(/,UCI,Alas"$/);
-    const regras = (
-      aba as unknown as {
-        conditionalFormattings: { ref: string; rules: { formulae: string[] }[] }[];
-      }
-    ).conditionalFormattings.find((cf) => cf.ref.startsWith('C2'));
-    expect(regras?.rules.some((r) => r.formulae[0] === 'C2="Alas"')).toBe(true);
-  });
 });

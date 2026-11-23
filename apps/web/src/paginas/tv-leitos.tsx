@@ -46,10 +46,10 @@ export function PaginaTvLeitos(): ReactNode {
       )}
     >
       <header className="mb-3 flex flex-wrap items-center gap-4">
-        <span className="text-5xl font-semibold tabular-nums">
+        <span className="hidden text-5xl font-semibold tabular-nums sm:inline">
           {agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
         </span>
-        <BarraEstados leitos={doSetor} />
+        <BarraEstados leitos={doSetor} className="order-last basis-full xl:order-none xl:basis-0" />
         {setores.length > 1 && (
           <select
             aria-label="Setor"

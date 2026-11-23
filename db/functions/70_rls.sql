@@ -17,6 +17,7 @@ ALTER TABLE app.checklist_item ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.checklist ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.checklist_resposta ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.meta_tempo ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.demanda ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS setor_select ON app.setor;
 CREATE POLICY setor_select ON app.setor FOR SELECT USING (true);
@@ -91,6 +92,12 @@ CREATE POLICY checklist_select ON app.checklist FOR SELECT USING (
 DROP POLICY IF EXISTS checklist_resposta_select ON app.checklist_resposta;
 CREATE POLICY checklist_resposta_select ON app.checklist_resposta FOR SELECT USING (
   app.current_perfil() IN ('NIR', 'ADMIN', 'CAMAREIRA', 'GESTAO_HIGIENIZACAO')
+);
+
+DROP POLICY IF EXISTS demanda_select ON app.demanda;
+CREATE POLICY demanda_select ON app.demanda FOR SELECT USING (
+  app.current_perfil() IN ('NIR', 'ADMIN', 'CAMAREIRA', 'GESTAO_HIGIENIZACAO')
+  OR (app.current_perfil() = 'HIGIENIZACAO' AND carrinho_id = app.current_user_id())
 );
 
 GRANT SELECT ON ALL TABLES IN SCHEMA app TO hsc_app;

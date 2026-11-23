@@ -9,6 +9,8 @@ import { apiFetch, ErroApi } from '@/lib/api';
 import { useMetas } from '@/lib/dados';
 import { formatarDataHora } from '@/lib/decorrido';
 import { formatarMeta } from '@/lib/meta-tempo';
+import { TemposEspera } from '@/componentes/tempos-espera';
+import { cn } from '@/lib/utils';
 import { TIPOS_LIMPEZA, type MetaTempo } from '@/lib/tipos';
 
 function minutosValidos(texto: string): number | null {
@@ -105,24 +107,51 @@ function LinhaMeta({ meta }: { meta: MetaTempo }): ReactNode {
 
 export function PaginaMetas(): ReactNode {
   const consulta = useMetas();
+  const [aba, setAba] = useState<'metas' | 'esperas'>('metas');
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="mb-4">
-        <h1 className="text-xl font-semibold">Metas de tempo</h1>
-        <p className="text-sm text-muted-foreground">
-          Tempo esperado para higienizar e para vestir o leito. O cronômetro fica amarelo a partir
-          de 80% da meta e vermelho quando passa. A meta total vai para a coluna Meta da planilha de
-          tempos.
-        </p>
+      <h1 className="mb-3 text-xl font-semibold">Metas de tempo</h1>
+      <div className="mb-4 flex gap-1 border-b">
+        {(
+          [
+            ['metas', 'Metas'],
+            ['esperas', 'Tempos de espera'],
+          ] as const
+        ).map(([valor, rotulo]) => (
+          <button
+            key={valor}
+            type="button"
+            className={cn(
+              '-mb-px border-b-2 px-3 py-2 text-sm font-medium',
+              aba === valor
+                ? 'border-foreground text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground',
+            )}
+            onClick={() => setAba(valor)}
+          >
+            {rotulo}
+          </button>
+        ))}
       </div>
-      <Card>
-        <CardContent className="flex flex-col gap-3 pt-6">
-          {(consulta.data ?? []).map((m) => (
-            <LinhaMeta key={`${m.tipo_limpeza}-${m.atualizado_em ?? ''}`} meta={m} />
-          ))}
-          {consulta.isLoading && <p className="text-sm text-muted-foreground">Carregando...</p>}
-        </CardContent>
-      </Card>
+      {aba === 'esperas' ? (
+        <TemposEspera />
+      ) : (
+        <>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Tempo esperado para higienizar e para vestir o leito. O cronômetro fica amarelo a partir
+            de 80% da meta e vermelho quando passa. A meta total vai para a coluna Meta da planilha
+            de tempos.
+          </p>
+          <Card>
+            <CardContent className="flex flex-col gap-3 pt-6">
+              {(consulta.data ?? []).map((m) => (
+                <LinhaMeta key={`${m.tipo_limpeza}-${m.atualizado_em ?? ''}`} meta={m} />
+              ))}
+              {consulta.isLoading && <p className="text-sm text-muted-foreground">Carregando...</p>}
+            </CardContent>
+          </Card>
+        </>
+      )}
     </div>
   );
 }

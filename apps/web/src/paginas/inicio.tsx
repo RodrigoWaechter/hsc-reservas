@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { BedDouble, ClipboardList, ListChecks, Building2, IdCard, Settings2, QrCode, MonitorPlay, UserCog, ChevronRight, Timer, LayoutDashboard } from 'lucide-react';
+import { BedDouble, ClipboardList, ListChecks, Building2, IdCard, Settings2, QrCode, MonitorPlay, UserCog, ChevronRight, Timer, LayoutDashboard, ClipboardCheck, BellRing } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 import type { Perfil } from '@/lib/tipos';
@@ -66,6 +66,12 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
     perfis: ['CAMAREIRA'],
     itens: [
       {
+        para: '/demandas',
+        titulo: 'Demandas',
+        descricao: 'Mande leitos para os carrinhos e assuma os que vai vestir',
+        icone: BellRing,
+      },
+      {
         para: '/vestir',
         titulo: 'Vestir leito',
         descricao: 'Fila de vestir: inicie e finalize (RF35/RF36)',
@@ -107,6 +113,12 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
         descricao: 'Tempo de limpeza e de vestir por tipo de limpeza',
         icone: Timer,
       },
+      {
+        para: '/checklists',
+        titulo: 'Checklists',
+        descricao: 'Checklists preenchidos, com itens não conformes e de manutenção',
+        icone: ClipboardCheck,
+      },
     ],
   },
   {
@@ -130,6 +142,7 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
       { para: '/cadastros/usuarios', titulo: 'Usuários', descricao: 'Contas e perfis de acesso', icone: UserCog },
       { para: '/cadastros/colaboradoras', titulo: 'Colaboradoras', descricao: 'Higienizadoras, camareiras e crachás', icone: IdCard },
       { para: '/metas', titulo: 'Metas de tempo', descricao: 'Tempo de limpeza e de vestir', icone: Timer },
+      { para: '/checklists', titulo: 'Checklists', descricao: 'Checklists preenchidos pelas camareiras', icone: ClipboardCheck },
       { para: '/cadastros/listas', titulo: 'Listas de apoio', descricao: 'Tipos de leito e convênios', icone: Settings2 },
       { para: '/cadastros/etiquetas', titulo: 'Etiquetas QR', descricao: 'Etiquetas de leito e crachás (PDF)', icone: QrCode },
     ],

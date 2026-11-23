@@ -131,4 +131,9 @@
   html {
     @apply font-sans;
   }
+  @media (pointer: coarse) and (min-width: 600px) {
+    .ampliar-toque {
+      zoom: 1.125;
+    }
+  }
 }

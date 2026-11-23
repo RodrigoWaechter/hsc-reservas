@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Keyboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,9 +18,11 @@ import { useExecucoesAbertas } from '@/lib/dados';
 import { LeitorQr } from '@/componentes/leitor-qr';
 import { FaixaCracha, IdentificarCracha, useCrachaSessao } from '@/componentes/identificar-cracha';
 import { CronometroMeta } from '@/componentes/cronometro-meta';
+import { DemandasCarrinho } from '@/componentes/demandas-carrinho';
+import { useAvisoNovas } from '@/lib/demandas';
 import { normalizarCodigo, resolverAcaoCarrinho } from '@/lib/logica-carrinho';
 import { tocarBip, tocarErro, tocarSucesso } from '@/lib/som';
-import { TIPOS_LIMPEZA, type ExecucaoAberta, type ResultadoExecucao } from '@/lib/tipos';
+import { TIPOS_LIMPEZA, type DemandaCarrinho, type ExecucaoAberta, type ResultadoExecucao } from '@/lib/tipos';
 
 type TipoLimpeza = 'LEITO' | 'TERMINAL_PARCIAL' | 'TERMINAL_COMPLETA';
 
@@ -36,6 +38,12 @@ function mensagemDeErro(excecao: unknown): string {
 export function PaginaCarrinho(): ReactNode {
   const client = useQueryClient();
   const consultaExecucoes = useExecucoesAbertas();
+  const consultaDemandas = useQuery({
+    queryKey: ['demandas', 'carrinho'],
+    queryFn: () => apiFetch<DemandaCarrinho[]>('/demandas/carrinho'),
+  });
+  const idsDemandas = useMemo(() => consultaDemandas.data?.map((d) => d.id), [consultaDemandas.data]);
+  useAvisoNovas(idsDemandas, () => 'Novo leito para limpar');
 
   const [cracha, setCracha] = useCrachaSessao('hsc.carrinho.cracha');
   const [painel, setPainel] = useState<Painel>({ tipo: 'nenhum' });
@@ -146,7 +154,7 @@ export function PaginaCarrinho(): ReactNode {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+    <div className="ampliar-toque mx-auto flex w-full max-w-md flex-col gap-4 md:max-w-xl">
       <FaixaCracha
         cracha={cracha}
         legenda="Crachá lido — aponte para o QR do leito"
@@ -165,6 +173,13 @@ export function PaginaCarrinho(): ReactNode {
 
       <MinhasLimpezas
         execucoes={(consultaExecucoes.data ?? []).filter(
+          (e) => e.etapa === 'LIMPEZA' && e.inicio_colaborador_id === cracha.id,
+        )}
+      />
+
+      <DemandasCarrinho
+        demanda={consultaDemandas.data?.[0]}
+        ocupado={(consultaExecucoes.data ?? []).some(
           (e) => e.etapa === 'LIMPEZA' && e.inicio_colaborador_id === cracha.id,
         )}
       />

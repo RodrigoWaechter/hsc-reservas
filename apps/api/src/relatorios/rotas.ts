@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { comContextoDoUsuario } from '../lib/contexto';
 import { ErroApp } from '../lib/erros';
+import { ESPERA_CAMAREIRA_SQL, ESPERA_HIGIENIZACAO_SQL } from '../lib/consultas';
 import { exigirAutenticacao, exigirPerfil } from '../auth/guardas';
 
 const Data = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use o formato AAAA-MM-DD');
@@ -44,12 +45,64 @@ export const TEMPOS_HIGIENIZACAO_SQL = `
   ORDER BY lp.inicio_em
 `;
 
+export const CHECKLISTS_SQL = `
+  SELECT ck.id, ck.preenchido_em, l.identificacao AS leito, s.nome AS setor,
+         ck.modelo::text AS modelo, ck.codigo_documento, ck.observacao,
+         coalesce(app.nome_colaboradora(ck.preenchido_colaborador_id), u.nome) AS camareira,
+         count(*) FILTER (WHERE r.conforme = false)::int AS nao_conformes,
+         count(*) FILTER (WHERE r.manutencao)::int AS manutencao
+  FROM app.checklist ck
+  JOIN app.execucao e ON e.id = ck.execucao_id
+  JOIN app.leito l ON l.id = e.leito_id
+  JOIN app.setor s ON s.id = l.setor_id
+  LEFT JOIN app.usuario u ON u.id = ck.preenchido_por
+  LEFT JOIN app.checklist_resposta r ON r.checklist_id = ck.id
+  WHERE (ck.preenchido_em AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN $1::date AND $2::date
+  GROUP BY ck.id, l.identificacao, s.nome, u.nome
+  ORDER BY ck.preenchido_em DESC
+`;
+
 export default async function registrarRotasRelatorios(app: FastifyInstance): Promise<void> {
   app.get('/relatorios/tempos-higienizacao', { preHandler: exigirAutenticacao }, async (req) => {
     const consulta = ConsultaTempos.parse(req.query);
     return comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, 'NIR', 'ADMIN', 'GESTAO_HIGIENIZACAO');
       const res = await c.query(TEMPOS_HIGIENIZACAO_SQL, [consulta.de, consulta.ate]);
+      return res.rows;
+    });
+  });
+
+  app.get('/relatorios/checklists', { preHandler: exigirAutenticacao }, async (req) => {
+    const consulta = ConsultaTempos.parse(req.query);
+    return comContextoDoUsuario(id(req), async (c, ctx) => {
+      exigirPerfil(ctx, 'ADMIN', 'GESTAO_HIGIENIZACAO');
+      const res = await c.query(CHECKLISTS_SQL, [consulta.de, consulta.ate]);
+      return res.rows;
+    });
+  });
+
+  app.get('/relatorios/esperas', { preHandler: exigirAutenticacao }, async (req) => {
+    const consulta = ConsultaTempos.parse(req.query);
+    return comContextoDoUsuario(id(req), async (c, ctx) => {
+      exigirPerfil(ctx, 'ADMIN', 'GESTAO_HIGIENIZACAO');
+      const parametros = [consulta.de, consulta.ate];
+      const higienizacao = await c.query(ESPERA_HIGIENIZACAO_SQL, parametros);
+      const camareira = await c.query(ESPERA_CAMAREIRA_SQL, parametros);
+      return { higienizacao: higienizacao.rows, camareira: camareira.rows };
+    });
+  });
+
+  app.get('/relatorios/checklists/:id', { preHandler: exigirAutenticacao }, async (req) => {
+    const { id: checklistId } = z.object({ id: z.string().uuid() }).parse(req.params);
+    return comContextoDoUsuario(id(req), async (c, ctx) => {
+      exigirPerfil(ctx, 'ADMIN', 'GESTAO_HIGIENIZACAO');
+      const res = await c.query(
+        `SELECT item_ordem AS ordem, grupo, descricao, conforme, manutencao, observacao
+         FROM app.checklist_resposta WHERE checklist_id = $1 ORDER BY item_ordem`,
+        [checklistId],
+      );
+      if (res.rowCount === 0)
+        throw new ErroApp('CHECKLIST_NAO_ENCONTRADO', 'Checklist não encontrado', 404);
       return res.rows;
     });
   });

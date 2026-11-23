@@ -10,10 +10,12 @@ import { PaginaInicio } from '@/paginas/inicio';
 import { PaginaPainel } from '@/paginas/painel';
 import { PaginaConsultas } from '@/paginas/consultas';
 import { PaginaHistorico } from '@/paginas/historico';
+import { PaginaChecklists } from '@/paginas/checklists';
 import { PaginaTV } from '@/paginas/tv';
 import { PaginaReservas } from '@/paginas/reservas';
 import { PaginaFila } from '@/paginas/fila';
 import { PaginaVestir } from '@/paginas/vestir';
+import { PaginaDemandas } from '@/paginas/demandas';
 import { PaginaSituacaoLeitos } from '@/paginas/situacao-leitos';
 import { PaginaTvLeitos } from '@/paginas/tv-leitos';
 import { PaginaCarrinho } from '@/paginas/carrinho';
@@ -80,6 +82,7 @@ export function App() {
             </Route>
             <Route element={<ExigirPerfil perfis={['CAMAREIRA']} />}>
               <Route path="/vestir" element={<PaginaVestir />} />
+              <Route path="/demandas" element={<PaginaDemandas />} />
             </Route>
             <Route
               element={
@@ -99,6 +102,7 @@ export function App() {
             <Route element={<ExigirPerfil perfis={['ADMIN', 'GESTAO_HIGIENIZACAO']} />}>
               <Route path="/cadastros/colaboradoras" element={<PaginaColaboradoras />} />
               <Route path="/metas" element={<PaginaMetas />} />
+              <Route path="/checklists" element={<PaginaChecklists />} />
             </Route>
             <Route element={<ExigirPerfil perfis={['HIGIENIZACAO']} />}>
               <Route path="/carrinho" element={<PaginaCarrinho />} />

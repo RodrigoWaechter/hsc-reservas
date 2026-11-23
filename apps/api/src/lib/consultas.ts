@@ -115,7 +115,13 @@ export const SITUACAO_LEITOS_SQL = `
          coalesce(app.nome_colaboradora(e.inicio_colaborador_id), ue.nome) AS etapa_responsavel,
          CASE WHEN e.id IS NOT NULL THEN ${META_ETAPA_SQL} END AS etapa_meta_minutos,
          CASE WHEN l.estado = 'LIMPO' THEN app.tipo_ultima_limpeza(l.id)::text END
-           AS ultima_limpeza_tipo
+           AS ultima_limpeza_tipo,
+         l.estado = 'PRONTO' AND coalesce(ult.manutencao, 0) > 0 AS manutencao_pendente,
+         CASE WHEN l.estado = 'PRONTO' THEN coalesce(ult.nao_conformes, 0) ELSE 0 END
+           AS nao_conformes_pendentes,
+         d.id AS demanda_id, d.criado_em AS demanda_em, uc.nome AS demanda_carrinho,
+         d.carrinho_id AS demanda_carrinho_id, app.nome_colaboradora(d.colaborador_id) AS demanda_camareira,
+         d.colaborador_id AS demanda_camareira_id
   FROM app.leito l
   JOIN app.setor s ON s.id = l.setor_id
   LEFT JOIN app.reserva r ON r.leito_id = l.id AND r.estado IN ('SEM_LEITO', 'LEITO_DEFINIDO')
@@ -124,6 +130,72 @@ export const SITUACAO_LEITOS_SQL = `
   LEFT JOIN app.setor so ON so.id = r.setor_origem_id
   LEFT JOIN app.execucao e ON e.leito_id = l.id AND e.fim_em IS NULL
   LEFT JOIN app.usuario ue ON ue.id = e.inicio_por
+  LEFT JOIN LATERAL (
+    SELECT count(*) FILTER (WHERE NOT cr.conforme)::int AS nao_conformes,
+           count(*) FILTER (WHERE cr.manutencao)::int AS manutencao
+    FROM app.checklist_resposta cr
+    WHERE cr.checklist_id = (
+      SELECT ck.id FROM app.checklist ck JOIN app.execucao ex ON ex.id = ck.execucao_id
+      WHERE ex.leito_id = l.id ORDER BY ck.preenchido_em DESC LIMIT 1
+    )
+  ) ult ON true
+  LEFT JOIN app.demanda d ON d.leito_id = l.id AND d.encerrada_em IS NULL
+    AND d.etapa = CASE l.estado WHEN 'SUJO' THEN 'LIMPEZA'::app.execucao_etapa
+                                WHEN 'LIMPO' THEN 'VESTIR'::app.execucao_etapa END
+  LEFT JOIN app.usuario uc ON uc.id = d.carrinho_id
   WHERE l.ativo AND ($1::uuid IS NULL OR l.setor_id = $1::uuid)
   ORDER BY s.nome, l.identificacao
+`;
+
+export const DEMANDAS_CARRINHO_SQL = `
+  SELECT d.id, d.criado_em, l.id AS leito_id, l.identificacao AS leito, s.nome AS setor,
+         l.descricao_acomodacao, r.prioridade, r.isolamento, r.observacao AS reserva_observacao,
+         app.nome_colaboradora(d.colaborador_id) AS designada_por
+  FROM app.demanda d
+  JOIN app.leito l ON l.id = d.leito_id
+  JOIN app.setor s ON s.id = l.setor_id
+  LEFT JOIN app.reserva r ON r.leito_id = l.id AND r.estado IN ('SEM_LEITO', 'LEITO_DEFINIDO')
+  WHERE d.encerrada_em IS NULL AND d.etapa = 'LIMPEZA' AND d.carrinho_id = $1
+    AND l.ativo AND l.estado = 'SUJO'
+    AND NOT EXISTS (
+      SELECT 1 FROM app.execucao x
+      WHERE x.inicio_por = $1 AND x.etapa = 'LIMPEZA' AND x.fim_em IS NULL
+    )
+  ORDER BY r.prioridade NULLS LAST, d.criado_em
+  LIMIT 1
+`;
+
+export const ESPERA_HIGIENIZACAO_SQL = `
+  SELECT d.id, l.identificacao AS leito, s.nome AS setor,
+         d.criado_em AS designada_em, e.inicio_em AS iniciada_em,
+         round(extract(epoch FROM e.inicio_em - d.criado_em) / 60)::int AS espera_minutos,
+         uc.nome AS carrinho, app.nome_colaboradora(d.colaborador_id) AS camareira,
+         app.nome_colaboradora(e.inicio_colaborador_id) AS higienizadora
+  FROM app.demanda d
+  JOIN app.execucao e ON e.id = d.execucao_id
+  JOIN app.leito l ON l.id = d.leito_id
+  JOIN app.setor s ON s.id = l.setor_id
+  LEFT JOIN app.usuario uc ON uc.id = d.carrinho_id
+  WHERE d.etapa = 'LIMPEZA' AND d.encerramento = 'INICIADA'
+    AND (e.inicio_em AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN $1::date AND $2::date
+  ORDER BY e.inicio_em DESC
+`;
+
+export const ESPERA_CAMAREIRA_SQL = `
+  SELECT e.id, l.identificacao AS leito, s.nome AS setor,
+         lp.fim_em AS limpo_em, d.criado_em AS assumida_em, e.inicio_em AS iniciada_em,
+         round(extract(epoch FROM e.inicio_em - lp.fim_em) / 60)::int AS espera_minutos,
+         app.nome_colaboradora(e.inicio_colaborador_id) AS camareira
+  FROM app.execucao e
+  JOIN app.leito l ON l.id = e.leito_id
+  JOIN app.setor s ON s.id = l.setor_id
+  JOIN LATERAL (
+    SELECT x.fim_em FROM app.execucao x
+    WHERE x.leito_id = e.leito_id AND x.etapa = 'LIMPEZA' AND x.fim_em <= e.inicio_em
+    ORDER BY x.fim_em DESC LIMIT 1
+  ) lp ON true
+  LEFT JOIN app.demanda d ON d.execucao_id = e.id
+  WHERE e.etapa = 'VESTIR'
+    AND (e.inicio_em AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN $1::date AND $2::date
+  ORDER BY e.inicio_em DESC
 `;
