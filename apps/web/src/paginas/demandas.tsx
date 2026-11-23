@@ -17,7 +17,6 @@ import {
 import { FaixaCracha, IdentificarCracha, useCrachaSessao } from '@/componentes/identificar-cracha';
 import {
   COR_ESTADO,
-  ORDEM_ESTADOS,
   lerSetorSalvo,
   ordenarLeitos,
   salvarSetor,
@@ -29,13 +28,21 @@ import { formatarDecorrido } from '@/lib/decorrido';
 import { useTick } from '@/lib/tique';
 import { cn } from '@/lib/utils';
 import {
-  ESTADOS_LEITO,
   ROTULO_PRIORIDADE,
   type Carrinho,
   type SituacaoLeito,
 } from '@/lib/tipos';
 
 type Aba = 'VESTIR' | 'LIMPAR' | 'TODOS';
+
+/** Ordem e nomes da aba Todos os leitos, como a camareira fala. */
+const GRUPOS_TODOS: { estado: SituacaoLeito['estado']; rotulo: string; semTempo: boolean }[] = [
+  { estado: 'PRONTO', rotulo: 'Prontos', semTempo: false },
+  { estado: 'EM_ARRUMACAO', rotulo: 'Vestindo', semTempo: true },
+  { estado: 'LIMPO', rotulo: 'A vestir', semTempo: false },
+  { estado: 'EM_LIMPEZA', rotulo: 'Em higienização', semTempo: true },
+  { estado: 'SUJO', rotulo: 'Sujos', semTempo: false },
+];
 
 function abaDaUrl(valor: string | null): Aba {
   if (valor === 'limpar') return 'LIMPAR';
@@ -145,15 +152,18 @@ export function PaginaDemandas(): ReactNode {
   // Pendentes (sem ninguém) primeiro; os já assumidos/enviados ficam embaixo, com quem está.
   const pendentesPrimeiro = (a: SituacaoLeito, b: SituacaoLeito): number =>
     Number(Boolean(a.demanda_id)) - Number(Boolean(b.demanda_id)) || ordenarLeitos(a, b);
-  // A vestir: leitos limpos. A limpar: leitos sujos com reserva definida pelo NIR.
+  // A vestir: leitos limpos. A limpar: leitos sujos. Em cada aba, os reservados pelo NIR
+  // ficam numa seção própria, em cima; os demais leitos vêm abaixo.
   const paraVestir = filtrados.filter((l) => l.estado === 'LIMPO').sort(pendentesPrimeiro);
-  const paraLimpar = filtrados
-    .filter((l) => l.estado === 'SUJO' && l.reserva_id !== null)
-    .sort(pendentesPrimeiro);
+  const paraLimpar = filtrados.filter((l) => l.estado === 'SUJO').sort(pendentesPrimeiro);
   const lista = aba === 'VESTIR' ? paraVestir : aba === 'LIMPAR' ? paraLimpar : filtrados;
-  const grupos = ORDEM_ESTADOS.map(
-    (e) => [e, filtrados.filter((l) => l.estado === e).sort(ordenarLeitos)] as const,
-  ).filter(([, itens]) => itens.length > 0);
+  const reservados = lista.filter((l) => l.reserva_id !== null);
+  const demais = lista.filter((l) => l.reserva_id === null);
+  // Todos os leitos: do mais perto do paciente ao mais longe. As etapas em andamento
+  // (vestindo, em higienização) não mostram tempo nesta aba.
+  const grupos = GRUPOS_TODOS.map(
+    (g) => [g, filtrados.filter((l) => l.estado === g.estado).sort(ordenarLeitos)] as const,
+  );
 
   async function enviar(caminho: string, corpo: object, sucesso: string): Promise<void> {
     setOcupado(true);
@@ -170,6 +180,89 @@ export function PaginaDemandas(): ReactNode {
 
   if (!cracha) {
     return <IdentificarCracha funcao="CAMAREIRA" aoIdentificar={setCracha} />;
+  }
+
+  function linhaVestir(item: SituacaoLeito): ReactNode {
+    if (!cracha) return null;
+    const minha = item.demanda_camareira_id === cracha.id;
+    return (
+      <Linha key={item.leito_id} item={item} agora={agora}>
+        {item.demanda_id ? (
+          <>
+            <span className={cn('text-sm', minha && 'font-semibold')}>
+              {minha ? 'Com você' : `Com ${item.demanda_camareira ?? '—'}`}
+            </span>
+            {minha && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={ocupado}
+                onClick={() =>
+                  void enviar(
+                    `/demandas/${item.demanda_id}/cancelar`,
+                    { colaboradorToken: cracha.qrToken },
+                    `Leito ${item.leito} liberado`,
+                  )
+                }
+              >
+                Liberar
+              </Button>
+            )}
+          </>
+        ) : (
+          <Button
+            size="sm"
+            disabled={ocupado}
+            onClick={() =>
+              void enviar(
+                '/demandas/vestir',
+                { leitoId: item.leito_id, colaboradorToken: cracha.qrToken },
+                `Leito ${item.leito} é seu`,
+              )
+            }
+          >
+            Assumir
+          </Button>
+        )}
+      </Linha>
+    );
+  }
+
+  function linhaLimpar(item: SituacaoLeito): ReactNode {
+    if (!cracha) return null;
+    return (
+      <Linha key={item.leito_id} item={item} agora={agora}>
+        {item.demanda_id ? (
+          <>
+            <span className="text-sm">
+              <span className="font-semibold">{item.demanda_carrinho}</span>
+              {item.demanda_camareira ? ` · por ${item.demanda_camareira}` : ''}
+            </span>
+            <Button variant="outline" size="sm" disabled={ocupado} onClick={() => setEscolher(item)}>
+              Trocar
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={ocupado}
+              onClick={() =>
+                void enviar(
+                  `/demandas/${item.demanda_id}/cancelar`,
+                  { colaboradorToken: cracha.qrToken },
+                  `Leito ${item.leito} tirado do carrinho`,
+                )
+              }
+            >
+              Remover
+            </Button>
+          </>
+        ) : (
+          <Button size="sm" disabled={ocupado} onClick={() => setEscolher(item)}>
+            Designar
+          </Button>
+        )}
+      </Linha>
+    );
   }
 
   return (
@@ -212,7 +305,12 @@ export function PaginaDemandas(): ReactNode {
         {(
           [
             ['VESTIR', 'A vestir', paraVestir.filter((l) => !l.demanda_id).length],
-            ['LIMPAR', 'A limpar', paraLimpar.filter((l) => !l.demanda_id).length],
+            // Contador de A limpar: só os reservados ainda sem carrinho (o que o NIR espera).
+            [
+              'LIMPAR',
+              'A limpar',
+              paraLimpar.filter((l) => l.reserva_id !== null && !l.demanda_id).length,
+            ],
             ['TODOS', 'Todos os leitos', null],
           ] as const
         ).map(([valor, rotulo, n]) => (
@@ -230,124 +328,71 @@ export function PaginaDemandas(): ReactNode {
 
       <p className="text-sm text-muted-foreground">
         {aba === 'VESTIR'
-          ? 'Leitos limpos esperando camareira — assuma o que você vai vestir.'
+          ? 'Leitos limpos esperando camareira. Os reservados pelo NIR vêm primeiro — assuma o que você vai vestir.'
           : aba === 'LIMPAR'
-            ? 'Leitos sujos com reserva do NIR — envie para um carrinho.'
-            : 'Todos os leitos, por estado. Reservados e com prioridade aparecem primeiro.'}
+            ? 'Leitos sujos. Os reservados pelo NIR vêm primeiro — envie para um carrinho.'
+            : 'Todos os leitos, do Pronto ao Sujo. Em cada grupo, os reservados vêm primeiro.'}
       </p>
 
       {consulta.isLoading && <p className="text-sm text-muted-foreground">Carregando leitos…</p>}
-      {!consulta.isLoading && lista.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          {busca ? 'Nenhum leito encontrado.' : 'Nada pendente agora.'}
-        </p>
-      )}
 
       {aba === 'TODOS' && (
         <div className="flex flex-col gap-5">
-          {grupos.map(([e, itens]) => (
-            <section key={e}>
-              <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-                <span className={cn('size-2.5 rounded-full', COR_ESTADO[e].ponto)} />
-                {ESTADOS_LEITO[e]}
+          {grupos.map(([g, itens]) => (
+            <section key={g.estado}>
+              <h2 className="mb-2 flex items-center gap-2 text-base font-semibold">
+                <span className={cn('size-2.5 rounded-full', COR_ESTADO[g.estado].ponto)} />
+                {g.rotulo}
                 <span className="font-normal text-muted-foreground">({itens.length})</span>
               </h2>
-              <ul className="flex flex-col gap-2">
-                {itens.map((item) => (
-                  <CartaoLeito key={item.leito_id} item={item} agora={agora} semMeta />
-                ))}
-              </ul>
+              {itens.length === 0 ? (
+                <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+                  {busca ? 'Nenhum leito encontrado.' : 'Vazio'}
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {itens.map((item) => (
+                    <CartaoLeito
+                      key={item.leito_id}
+                      item={item}
+                      agora={agora}
+                      semMeta
+                      semTempo={g.semTempo}
+                    />
+                  ))}
+                </ul>
+              )}
             </section>
           ))}
         </div>
       )}
 
-      <ul className="flex flex-col gap-2">
-        {aba === 'VESTIR' &&
-          paraVestir.map((item) => {
-            const minha = item.demanda_camareira_id === cracha.id;
-            return (
-              <Linha key={item.leito_id} item={item} agora={agora}>
-                {item.demanda_id ? (
-                  <>
-                    <span className={cn('text-sm', minha && 'font-semibold')}>
-                      {minha ? 'Com você' : `Com ${item.demanda_camareira ?? '—'}`}
-                    </span>
-                    {minha && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={ocupado}
-                        onClick={() =>
-                          void enviar(
-                            `/demandas/${item.demanda_id}/cancelar`,
-                            { colaboradorToken: cracha.qrToken },
-                            `Leito ${item.leito} liberado`,
-                          )
-                        }
-                      >
-                        Liberar
-                      </Button>
-                    )}
-                  </>
-                ) : (
-                  <Button
-                    size="sm"
-                    disabled={ocupado}
-                    onClick={() =>
-                      void enviar(
-                        '/demandas/vestir',
-                        { leitoId: item.leito_id, colaboradorToken: cracha.qrToken },
-                        `Leito ${item.leito} é seu`,
-                      )
-                    }
-                  >
-                    Assumir
-                  </Button>
+      {aba !== 'TODOS' &&
+        !consulta.isLoading &&
+        (
+          [
+            ['Reservados', reservados],
+            ['Demais leitos', demais],
+          ] as const
+        ).map(([titulo, itens]) => (
+          <section key={titulo} className="flex flex-col gap-2">
+            <h2 className="flex items-center gap-2 text-base font-semibold">
+              {titulo}
+              <span className="font-normal text-muted-foreground">({itens.length})</span>
+            </h2>
+            {itens.length === 0 ? (
+              <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+                {busca ? 'Nenhum leito encontrado.' : 'Vazio'}
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {itens.map((item) =>
+                  aba === 'VESTIR' ? linhaVestir(item) : linhaLimpar(item),
                 )}
-              </Linha>
-            );
-          })}
-        {aba === 'LIMPAR' &&
-          paraLimpar.map((item) => (
-            <Linha key={item.leito_id} item={item} agora={agora}>
-              {item.demanda_id ? (
-                <>
-                  <span className="text-sm">
-                    <span className="font-semibold">{item.demanda_carrinho}</span>
-                    {item.demanda_camareira ? ` · por ${item.demanda_camareira}` : ''}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={ocupado}
-                    onClick={() => setEscolher(item)}
-                  >
-                    Trocar
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={ocupado}
-                    onClick={() =>
-                      void enviar(
-                        `/demandas/${item.demanda_id}/cancelar`,
-                        { colaboradorToken: cracha.qrToken },
-                        `Leito ${item.leito} tirado do carrinho`,
-                      )
-                    }
-                  >
-                    Remover
-                  </Button>
-                </>
-              ) : (
-                <Button size="sm" disabled={ocupado} onClick={() => setEscolher(item)}>
-                  Designar
-                </Button>
-              )}
-            </Linha>
-          ))}
-      </ul>
+              </ul>
+            )}
+          </section>
+        ))}
 
       <Dialog open={escolher !== null} onOpenChange={(aberto) => !aberto && setEscolher(null)}>
         <DialogContent>

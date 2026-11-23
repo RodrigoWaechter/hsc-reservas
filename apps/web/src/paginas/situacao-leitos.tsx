@@ -27,10 +27,13 @@ export function CartaoLeito({
   item,
   agora,
   semMeta = false,
+  semTempo = false,
 }: {
   item: SituacaoLeito;
   agora: Date;
   semMeta?: boolean;
+  /** Esconde o "há X" do estado (Demandas › Todos os leitos, nas etapas em andamento). */
+  semTempo?: boolean;
 }): ReactNode {
   const cor = COR_ESTADO[item.estado];
   const detalhesReserva = [
@@ -53,7 +56,7 @@ export function CartaoLeito({
           <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', cor.selo)}>
             {ESTADOS_LEITO[item.estado]}
           </span>
-          {item.estado_atualizado_em && (
+          {item.estado_atualizado_em && !semTempo && (
             <span className="text-xs text-muted-foreground">
               há {formatarDecorrido(item.estado_atualizado_em, agora)}
             </span>
