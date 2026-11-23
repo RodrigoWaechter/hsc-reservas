@@ -54,6 +54,7 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS app.salvar_usuario(uuid, text, text, text, uuid[], boolean, text);
 CREATE OR REPLACE FUNCTION app.salvar_usuario(
   p_id uuid,
   p_nome text,
@@ -61,7 +62,8 @@ CREATE OR REPLACE FUNCTION app.salvar_usuario(
   p_perfil text,
   p_setores uuid[],
   p_ativo boolean,
-  p_senha_hash text
+  p_senha_hash text,
+  p_oficina_id uuid DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -71,6 +73,7 @@ AS $$
 DECLARE
   v_id uuid;
   v_perfil app.usuario_perfil;
+  v_oficina uuid;
 BEGIN
   PERFORM app.exigir_perfil('ADMIN');
 
@@ -88,15 +91,21 @@ BEGIN
   IF v_perfil = 'SETOR' AND (p_setores IS NULL OR array_length(p_setores, 1) IS NULL) THEN
     RAISE EXCEPTION 'USUARIO_SETORES_OBRIGATORIO: usuário de setor precisa de ao menos um setor';
   END IF;
+  IF v_perfil = 'OFICINA' THEN
+    IF p_oficina_id IS NULL OR NOT EXISTS (SELECT 1 FROM app.oficina WHERE id = p_oficina_id) THEN
+      RAISE EXCEPTION 'OFICINA_OBRIGATORIA: usuário de oficina precisa de uma oficina';
+    END IF;
+    v_oficina := p_oficina_id;
+  END IF;
 
   IF p_id IS NULL THEN
     IF p_senha_hash IS NULL OR length(p_senha_hash) = 0 THEN
       RAISE EXCEPTION 'SENHA_PROVISORIA_OBRIGATORIA: defina uma senha provisória';
     END IF;
     BEGIN
-      INSERT INTO app.usuario (nome, email, senha_hash, perfil, ativo, trocar_senha)
+      INSERT INTO app.usuario (nome, email, senha_hash, perfil, ativo, trocar_senha, oficina_id)
       VALUES (btrim(p_nome), btrim(p_email), p_senha_hash, v_perfil,
-        COALESCE(p_ativo, true), true)
+        COALESCE(p_ativo, true), true, v_oficina)
       RETURNING id INTO v_id;
     EXCEPTION WHEN unique_violation THEN
       RAISE EXCEPTION 'EMAIL_EM_USO: já existe usuário com esse e-mail';
@@ -111,6 +120,7 @@ BEGIN
       SET nome = btrim(p_nome),
           email = btrim(p_email),
           perfil = v_perfil,
+          oficina_id = v_oficina,
           ativo = COALESCE(p_ativo, true),
           atualizado_em = now(),
           senha_hash = COALESCE(p_senha_hash, senha_hash),
@@ -171,7 +181,8 @@ SECURITY DEFINER
 SET search_path = app, pg_temp
 AS $$
 BEGIN
-  PERFORM app.exigir_perfil('SETOR', 'NIR', 'CAMAREIRA', 'HIGIENIZACAO', 'ADMIN');
+  PERFORM app.exigir_perfil('SETOR', 'NIR', 'CAMAREIRA', 'HIGIENIZACAO', 'GESTAO_HIGIENIZACAO',
+    'GESTAO_MANUTENCAO', 'OFICINA', 'ADMIN');
 
   IF p_nova_hash IS NULL OR length(p_nova_hash) = 0 THEN
     RAISE EXCEPTION 'CAMPO_OBRIGATORIO: nova senha';

@@ -23,6 +23,7 @@ import { apiFetch, ErroApi } from '@/lib/api';
 import { useExecucoesAbertas, useFila } from '@/lib/dados';
 import { normalizarCodigo } from '@/lib/logica-carrinho';
 import { tocarBip, tocarErro, tocarLeitoPronto, tocarSucesso } from '@/lib/som';
+import { enviarFotos } from '@/lib/tickets';
 import type { ResultadoExecucao } from '@/lib/tipos';
 
 export function PaginaVestir(): ReactNode {
@@ -90,6 +91,7 @@ export function PaginaVestir(): ReactNode {
       nome_paciente: string | null;
     },
     checklist: ChecklistPreenchido,
+    fotosManutencao: Record<number, string[]> = {},
   ): Promise<void> {
     if (!cracha) return;
     setOcupado(true);
@@ -105,9 +107,19 @@ export function PaginaVestir(): ReactNode {
       setChecklistDe(null);
       invalidar();
       if (r.manutencao) {
+        const numeros = (r.tickets ?? []).map((t) => `#${t.numero}`).join(', ');
         toast.warning(
           `Checklist registrado com ${r.manutencao} ${r.manutencao === 1 ? 'item' : 'itens'} para manutenção.`,
+          numeros ? { description: `Ticket ${numeros} aberto para a manutenção.` } : undefined,
         );
+        let falhas = 0;
+        for (const t of r.tickets ?? []) {
+          const fotos = fotosManutencao[t.ordem] ?? [];
+          if (fotos.length > 0) falhas += await enviarFotos(t.id, 'ABERTURA', fotos);
+        }
+        if (falhas > 0) {
+          toast.warning(`${falhas} foto(s) não foram enviadas. Avise a gestão de manutenção.`);
+        }
       }
       if (r.reserva_id) {
         tocarLeitoPronto();
@@ -261,7 +273,7 @@ export function PaginaVestir(): ReactNode {
           leito={checklistDe.leito}
           enviando={ocupado}
           aoFechar={fecharChecklist}
-          aoConfirmar={(ck) => void finalizarVestir(checklistDe, ck)}
+          aoConfirmar={(ck, fotos) => void finalizarVestir(checklistDe, ck, fotos)}
         />
       )}
     </div>

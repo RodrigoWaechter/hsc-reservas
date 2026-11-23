@@ -34,6 +34,7 @@ import {
 import { apiFetch, ErroApi } from '@/lib/api';
 import { useSetores, useUsuarios, type Usuario } from '@/lib/dados';
 import { PERFIS } from '@/lib/tipos';
+import { useOficinas } from '@/lib/tickets';
 
 interface CorpoUsuario {
   nome: string;
@@ -41,6 +42,7 @@ interface CorpoUsuario {
   perfil: string;
   setores: string[] | null;
   ativo: boolean;
+  oficinaId: string | null;
 }
 
 function FormularioUsuario({
@@ -60,6 +62,8 @@ function FormularioUsuario({
   const [perfil, setPerfil] = useState(usuario?.perfil ?? 'SETOR');
   const [escolhidos, setEscolhidos] = useState<string[]>(usuario?.setores ?? []);
   const [ativo, setAtivo] = useState(usuario?.ativo ?? true);
+  const [oficinaId, setOficinaId] = useState(usuario?.oficina_id ?? '');
+  const oficinas = useOficinas();
 
   const salvar = useMutation({
     mutationFn: async () => {
@@ -69,6 +73,7 @@ function FormularioUsuario({
         perfil,
         setores: perfil === 'SETOR' ? escolhidos : null,
         ativo,
+        oficinaId: perfil === 'OFICINA' ? oficinaId || null : null,
       };
       if (usuario) {
         return apiFetch(`/usuarios/${usuario.id}`, {
@@ -154,6 +159,28 @@ function FormularioUsuario({
               </SelectContent>
             </Select>
           </div>
+          {perfil === 'OFICINA' && (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="usuario-oficina">Oficina</Label>
+              <select
+                id="usuario-oficina"
+                required
+                className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+                value={oficinaId}
+                onChange={(e) => setOficinaId(e.target.value)}
+              >
+                <option value="">Escolha a oficina…</option>
+                {(oficinas.data ?? []).map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.nome}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground">
+                Esse login vê e fecha só os tickets encaminhados para esta oficina.
+              </p>
+            </div>
+          )}
           {perfil === 'SETOR' && (
             <div className="flex flex-col gap-2">
               <Label>Setores de atuação</Label>
@@ -231,6 +258,7 @@ function DialogoSenha({ senha, aoFechar }: { senha: string; aoFechar: () => void
 export function PaginaUsuarios(): ReactNode {
   const consulta = useUsuarios();
   const consultaSetores = useSetores();
+  const oficinas = useOficinas();
   const client = useQueryClient();
   const [editando, setEditando] = useState<Usuario | null | 'novo'>(null);
   const [senhaGerada, setSenhaGerada] = useState<string | null>(null);
@@ -296,6 +324,11 @@ export function PaginaUsuarios(): ReactNode {
                   <TableCell className="hidden md:table-cell">{u.email}</TableCell>
                   <TableCell>
                     {PERFIS.find((p) => p.valor === u.perfil)?.rotulo ?? u.perfil}
+                    {u.oficina_id && (
+                      <span className="block text-xs text-muted-foreground">
+                        {oficinas.data?.find((o) => o.id === u.oficina_id)?.nome}
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
                     {u.setores.length > 0

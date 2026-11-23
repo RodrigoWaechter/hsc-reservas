@@ -4,9 +4,18 @@ export const PERFIS = [
   'CAMAREIRA',
   'HIGIENIZACAO',
   'GESTAO_HIGIENIZACAO',
+  'GESTAO_MANUTENCAO',
+  'OFICINA',
   'ADMIN',
 ] as const;
 
 export type Perfil = (typeof PERFIS)[number];
 
-export const PERFIS_COM_DADOS_DE_PACIENTE = PERFIS.filter((p) => p !== 'GESTAO_HIGIENIZACAO');
+/** Perfis que veem nome de paciente; gestões e oficinas não. */
+export const PERFIS_COM_DADOS_DE_PACIENTE: Perfil[] = [
+  'SETOR',
+  'NIR',
+  'CAMAREIRA',
+  'HIGIENIZACAO',
+  'ADMIN',
+];

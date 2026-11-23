@@ -100,6 +100,44 @@ CREATE POLICY demanda_select ON app.demanda FOR SELECT USING (
   OR (app.current_perfil() = 'HIGIENIZACAO' AND carrinho_id = app.current_user_id())
 );
 
+-- Tickets de manutenção: a oficina só vê os tickets encaminhados a ela.
+-- A camareira abre tickets, mas não vê nenhum.
+ALTER TABLE app.oficina ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.colaborador_manutencao ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.colaborador_oficina ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.ticket ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.ticket_evento ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.ticket_foto ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS oficina_select ON app.oficina;
+CREATE POLICY oficina_select ON app.oficina FOR SELECT USING (app.current_perfil() IS NOT NULL);
+
+DROP POLICY IF EXISTS colaborador_manutencao_select ON app.colaborador_manutencao;
+CREATE POLICY colaborador_manutencao_select ON app.colaborador_manutencao FOR SELECT USING (
+  app.current_perfil() IN ('GESTAO_MANUTENCAO', 'OFICINA', 'GESTAO_HIGIENIZACAO', 'ADMIN')
+);
+
+DROP POLICY IF EXISTS colaborador_oficina_select ON app.colaborador_oficina;
+CREATE POLICY colaborador_oficina_select ON app.colaborador_oficina FOR SELECT USING (
+  app.current_perfil() IN ('GESTAO_MANUTENCAO', 'OFICINA', 'GESTAO_HIGIENIZACAO', 'ADMIN')
+);
+
+DROP POLICY IF EXISTS ticket_select ON app.ticket;
+CREATE POLICY ticket_select ON app.ticket FOR SELECT USING (
+  app.current_perfil() IN ('GESTAO_MANUTENCAO', 'GESTAO_HIGIENIZACAO', 'NIR', 'ADMIN')
+  OR (app.current_perfil() = 'OFICINA' AND oficina_id = app.current_oficina())
+);
+
+DROP POLICY IF EXISTS ticket_evento_select ON app.ticket_evento;
+CREATE POLICY ticket_evento_select ON app.ticket_evento FOR SELECT USING (
+  EXISTS (SELECT 1 FROM app.ticket t WHERE t.id = ticket_evento.ticket_id)
+);
+
+DROP POLICY IF EXISTS ticket_foto_select ON app.ticket_foto;
+CREATE POLICY ticket_foto_select ON app.ticket_foto FOR SELECT USING (
+  EXISTS (SELECT 1 FROM app.ticket t WHERE t.id = ticket_foto.ticket_id)
+);
+
 GRANT SELECT ON ALL TABLES IN SCHEMA app TO hsc_app;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA app TO hsc_app;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA app TO hsc_app;
@@ -124,4 +162,14 @@ REVOKE EXECUTE ON FUNCTION app.gravar_historico(
 ) FROM hsc_app;
 GRANT EXECUTE ON FUNCTION app.gravar_historico(
   app.historico_entidade, uuid, text, text, text, jsonb, text, uuid
+) TO hsc_owner;
+
+REVOKE EXECUTE ON FUNCTION app.registrar_evento_ticket(
+  uuid, text, app.ticket_estado, app.ticket_estado, text, uuid, uuid, uuid
+) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION app.registrar_evento_ticket(
+  uuid, text, app.ticket_estado, app.ticket_estado, text, uuid, uuid, uuid
+) FROM hsc_app;
+GRANT EXECUTE ON FUNCTION app.registrar_evento_ticket(
+  uuid, text, app.ticket_estado, app.ticket_estado, text, uuid, uuid, uuid
 ) TO hsc_owner;

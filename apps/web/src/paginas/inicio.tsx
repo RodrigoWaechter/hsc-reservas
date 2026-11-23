@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { BedDouble, ClipboardList, ListChecks, Building2, IdCard, Settings2, QrCode, MonitorPlay, UserCog, ChevronRight, Timer, LayoutDashboard, ClipboardCheck, BellRing } from 'lucide-react';
+import { BedDouble, BellRing, ClipboardList, ListChecks, Building2, IdCard, Settings2, QrCode, MonitorPlay, UserCog, ChevronRight, Timer, LayoutDashboard, ClipboardCheck, Users, Wrench } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 import type { Perfil } from '@/lib/tipos';
@@ -63,25 +63,30 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
     ],
   },
   {
+    perfis: ['CAMAREIRA', 'HIGIENIZACAO'],
+    itens: [
+      {
+        para: '/alertas',
+        titulo: 'Alertas',
+        descricao: 'Leitos esperando por você — ficam aqui até a ação ser feita',
+        icone: BellRing,
+      },
+    ],
+  },
+  {
     perfis: ['CAMAREIRA'],
     itens: [
       {
         para: '/demandas',
         titulo: 'Demandas',
-        descricao: 'Mande leitos para os carrinhos e assuma os que vai vestir',
-        icone: BellRing,
+        descricao: 'A vestir, a limpar e todos os leitos',
+        icone: ClipboardList,
       },
       {
         para: '/vestir',
         titulo: 'Vestir leito',
         descricao: 'Fila de vestir: inicie e finalize (RF35/RF36)',
         icone: BedDouble,
-      },
-      {
-        para: '/situacao-leitos',
-        titulo: 'Situação dos leitos',
-        descricao: 'Acompanhe os leitos do Sujo ao Pronto',
-        icone: ListChecks,
       },
     ],
   },
@@ -129,6 +134,39 @@ const ACESSOS: { perfis: Perfil[]; itens: Acesso[] }[] = [
         titulo: 'Carrinho de higienização',
         descricao: 'Quiosque: QR do crachá e do leito (RF38)',
         icone: MonitorPlay,
+      },
+    ],
+  },
+  {
+    perfis: ['CAMAREIRA'],
+    itens: [
+      {
+        para: '/tickets',
+        titulo: 'Abrir ticket de manutenção',
+        descricao: 'Algo quebrado no leito? Tire uma foto e avise a manutenção',
+        icone: Wrench,
+      },
+    ],
+  },
+  {
+    perfis: ['GESTAO_HIGIENIZACAO', 'GESTAO_MANUTENCAO', 'OFICINA', 'NIR', 'ADMIN'],
+    itens: [
+      {
+        para: '/tickets',
+        titulo: 'Tickets de manutenção',
+        descricao: 'Problemas nos leitos, com foto, e o andamento na manutenção',
+        icone: Wrench,
+      },
+    ],
+  },
+  {
+    perfis: ['GESTAO_MANUTENCAO', 'ADMIN'],
+    itens: [
+      {
+        para: '/manutencao/colaboradores',
+        titulo: 'Oficinas e colaboradores',
+        descricao: 'Quem trabalha em cada oficina',
+        icone: Users,
       },
     ],
   },

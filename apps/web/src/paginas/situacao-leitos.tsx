@@ -22,7 +22,16 @@ import { useTick } from '@/lib/tique';
 import { cn } from '@/lib/utils';
 import { ESTADOS_LEITO, ROTULO_PRIORIDADE, TIPOS_LIMPEZA, type SituacaoLeito } from '@/lib/tipos';
 
-function CartaoLeito({ item, agora }: { item: SituacaoLeito; agora: Date }): ReactNode {
+/** Cartão de um leito. `semMeta` esconde o cronômetro da meta (visão da camareira em Demandas). */
+export function CartaoLeito({
+  item,
+  agora,
+  semMeta = false,
+}: {
+  item: SituacaoLeito;
+  agora: Date;
+  semMeta?: boolean;
+}): ReactNode {
   const cor = COR_ESTADO[item.estado];
   const detalhesReserva = [
     item.tipo_leito,
@@ -83,7 +92,7 @@ function CartaoLeito({ item, agora }: { item: SituacaoLeito; agora: Date }): Rea
             {item.etapa_aberta === 'LIMPEZA' ? 'Limpeza' : 'Vestir'}
             {item.etapa_responsavel ? ` com ${item.etapa_responsavel}` : ''}
           </span>
-          {item.etapa_inicio_em && (
+          {item.etapa_inicio_em && !semMeta && (
             <CronometroMeta
               inicio={item.etapa_inicio_em}
               metaMinutos={item.etapa_meta_minutos}

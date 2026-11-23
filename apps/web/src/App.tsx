@@ -16,6 +16,9 @@ import { PaginaReservas } from '@/paginas/reservas';
 import { PaginaFila } from '@/paginas/fila';
 import { PaginaVestir } from '@/paginas/vestir';
 import { PaginaDemandas } from '@/paginas/demandas';
+import { PaginaAlertas } from '@/paginas/alertas';
+import { PaginaTickets } from '@/paginas/tickets';
+import { PaginaColaboradoresManutencao } from '@/paginas/admin/colaboradores-manutencao';
 import { PaginaSituacaoLeitos } from '@/paginas/situacao-leitos';
 import { PaginaTvLeitos } from '@/paginas/tv-leitos';
 import { PaginaCarrinho } from '@/paginas/carrinho';
@@ -84,12 +87,15 @@ export function App() {
               <Route path="/vestir" element={<PaginaVestir />} />
               <Route path="/demandas" element={<PaginaDemandas />} />
             </Route>
+            <Route element={<ExigirPerfil perfis={['GESTAO_HIGIENIZACAO', 'NIR', 'ADMIN']} />}>
+              {/* Camareira vê todos os leitos em Demandas › Todos os leitos. */}
+              <Route path="/situacao-leitos" element={<PaginaSituacaoLeitos />} />
+            </Route>
             <Route
               element={
                 <ExigirPerfil perfis={['CAMAREIRA', 'GESTAO_HIGIENIZACAO', 'NIR', 'ADMIN']} />
               }
             >
-              <Route path="/situacao-leitos" element={<PaginaSituacaoLeitos />} />
               <Route
                 path="/tv/leitos"
                 element={
@@ -106,6 +112,21 @@ export function App() {
             </Route>
             <Route element={<ExigirPerfil perfis={['HIGIENIZACAO']} />}>
               <Route path="/carrinho" element={<PaginaCarrinho />} />
+            </Route>
+            <Route element={<ExigirPerfil perfis={['CAMAREIRA', 'HIGIENIZACAO']} />}>
+              <Route path="/alertas" element={<PaginaAlertas />} />
+            </Route>
+            <Route
+              element={
+                <ExigirPerfil
+                  perfis={['CAMAREIRA', 'GESTAO_HIGIENIZACAO', 'GESTAO_MANUTENCAO', 'OFICINA', 'NIR', 'ADMIN']}
+                />
+              }
+            >
+              <Route path="/tickets" element={<PaginaTickets />} />
+            </Route>
+            <Route element={<ExigirPerfil perfis={['GESTAO_MANUTENCAO', 'ADMIN']} />}>
+              <Route path="/manutencao/colaboradores" element={<PaginaColaboradoresManutencao />} />
             </Route>
             <Route element={<ExigirPerfil perfis={['ADMIN']} />}>
               <Route path="/cadastros/setores" element={<PaginaSetores />} />

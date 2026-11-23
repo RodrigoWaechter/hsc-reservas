@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiFetch, ErroApi } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { SeletorFotos } from '@/componentes/fotos-ticket';
 import type { ChecklistVestir, RespostaChecklist } from '@/lib/tipos';
 
 const TITULO_FORMULARIO: Record<ChecklistVestir['modelo'], string> = {
@@ -38,11 +39,12 @@ export function DialogoChecklistVestir({
   leito: string;
   enviando: boolean;
   aoFechar: () => void;
-  aoConfirmar: (checklist: ChecklistPreenchido) => void;
+  aoConfirmar: (checklist: ChecklistPreenchido, fotosManutencao: Record<number, string[]>) => void;
 }): ReactNode {
   const [modelo, setModelo] = useState<ChecklistVestir | null>(null);
   const [respostas, setRespostas] = useState<Record<number, RespostaChecklist>>({});
   const [observacao, setObservacao] = useState('');
+  const [fotos, setFotos] = useState<Record<number, string[]>>({});
 
   useEffect(() => {
     let ativo = true;
@@ -108,7 +110,10 @@ export function DialogoChecklistVestir({
         observacao: r.conforme === false || r.manutencao ? r.observacao.trim() || null : null,
       })),
       observacao: observacao.trim() || null,
-    });
+    },
+    Object.fromEntries(
+      Object.entries(fotos).filter(([ordem]) => respostas[Number(ordem)]?.manutencao),
+    ));
   }
 
   return (
@@ -191,8 +196,19 @@ export function DialogoChecklistVestir({
                           </div>
                           {r?.manutencao && (
                             <p className="mt-2 text-xs font-medium text-amber-800">
-                              Marcado para manutenção
+                              Marcado para manutenção — vai abrir um ticket. Tire uma foto:
                             </p>
+                          )}
+                          {r?.manutencao && (
+                            <div className="mt-2">
+                              <SeletorFotos
+                                fotos={fotos[item.ordem] ?? []}
+                                aoMudar={(lista) =>
+                                  setFotos((atual) => ({ ...atual, [item.ordem]: lista }))
+                                }
+                                rotulo="Foto"
+                              />
+                            </div>
                           )}
                           {pedeObs && (
                             <Input

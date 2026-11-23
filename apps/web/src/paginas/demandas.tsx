@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -16,16 +17,31 @@ import {
 import { FaixaCracha, IdentificarCracha, useCrachaSessao } from '@/componentes/identificar-cracha';
 import {
   COR_ESTADO,
+  ORDEM_ESTADOS,
   lerSetorSalvo,
   ordenarLeitos,
   salvarSetor,
   useSituacaoLeitos,
 } from '@/componentes/situacao-leitos-comum';
+import { CartaoLeito } from '@/paginas/situacao-leitos';
 import { apiFetch, ErroApi } from '@/lib/api';
 import { formatarDecorrido } from '@/lib/decorrido';
 import { useTick } from '@/lib/tique';
 import { cn } from '@/lib/utils';
-import { ROTULO_PRIORIDADE, type Carrinho, type SituacaoLeito } from '@/lib/tipos';
+import {
+  ESTADOS_LEITO,
+  ROTULO_PRIORIDADE,
+  type Carrinho,
+  type SituacaoLeito,
+} from '@/lib/tipos';
+
+type Aba = 'VESTIR' | 'LIMPAR' | 'TODOS';
+
+function abaDaUrl(valor: string | null): Aba {
+  if (valor === 'limpar') return 'LIMPAR';
+  if (valor === 'todos') return 'TODOS';
+  return 'VESTIR';
+}
 
 function normalizar(valor: string): string {
   return valor.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -99,9 +115,10 @@ export function PaginaDemandas(): ReactNode {
   const [setor, setSetor] = useState(lerSetorSalvo);
   const [escolher, setEscolher] = useState<SituacaoLeito | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const [aba, setAba] = useState<'VESTIR' | 'LIMPAR'>('VESTIR');
-  const [texto, setTexto] = useState('');
-  const [verTodos, setVerTodos] = useState(false);
+  // Os Alertas abrem esta tela já na aba e no leito certos (?aba=limpar&leito=AL-402A).
+  const [parametros] = useSearchParams();
+  const [aba, setAba] = useState<Aba>(() => abaDaUrl(parametros.get('aba')));
+  const [texto, setTexto] = useState(() => parametros.get('leito') ?? '');
   const consulta = useSituacaoLeitos();
   const carrinhos = useQuery({
     queryKey: ['demandas', 'carrinhos'],
@@ -116,18 +133,27 @@ export function PaginaDemandas(): ReactNode {
       ),
     [leitos],
   );
+  // Mesmo padrão da Situação dos leitos e do quadro: 'todos' (padrão salvo) ou um setor
+  // que exista; qualquer outro valor (aparelho novo, setor removido) volta para todos.
+  const setorValido = setor === 'todos' || setores.some(([id]) => id === setor) ? setor : 'todos';
   const busca = normalizar(texto);
-  const todos = verTodos || busca !== '';
   const filtrados = leitos.filter(
-    (l) => (!setor || l.setor_id === setor) && (!busca || normalizar(l.leito).includes(busca)),
+    (l) =>
+      (setorValido === 'todos' || l.setor_id === setorValido) &&
+      (!busca || normalizar(l.leito).includes(busca)),
   );
+  // Pendentes (sem ninguém) primeiro; os já assumidos/enviados ficam embaixo, com quem está.
+  const pendentesPrimeiro = (a: SituacaoLeito, b: SituacaoLeito): number =>
+    Number(Boolean(a.demanda_id)) - Number(Boolean(b.demanda_id)) || ordenarLeitos(a, b);
+  // A vestir: leitos limpos. A limpar: leitos sujos com reserva definida pelo NIR.
+  const paraVestir = filtrados.filter((l) => l.estado === 'LIMPO').sort(pendentesPrimeiro);
   const paraLimpar = filtrados
-    .filter((l) => l.estado === 'SUJO' && (todos || (l.reserva_id !== null && !l.demanda_id)))
-    .sort(ordenarLeitos);
-  const paraVestir = filtrados
-    .filter((l) => l.estado === 'LIMPO' && (todos || !l.demanda_id))
-    .sort(ordenarLeitos);
-  const lista = aba === 'VESTIR' ? paraVestir : paraLimpar;
+    .filter((l) => l.estado === 'SUJO' && l.reserva_id !== null)
+    .sort(pendentesPrimeiro);
+  const lista = aba === 'VESTIR' ? paraVestir : aba === 'LIMPAR' ? paraLimpar : filtrados;
+  const grupos = ORDEM_ESTADOS.map(
+    (e) => [e, filtrados.filter((l) => l.estado === e).sort(ordenarLeitos)] as const,
+  ).filter(([, itens]) => itens.length > 0);
 
   async function enviar(caminho: string, corpo: object, sucesso: string): Promise<void> {
     setOcupado(true);
@@ -167,13 +193,13 @@ export function PaginaDemandas(): ReactNode {
         <select
           aria-label="Setor"
           className="h-10 rounded-md border bg-background px-3 text-sm"
-          value={setor}
+          value={setorValido}
           onChange={(e) => {
             setSetor(e.target.value);
             salvarSetor(e.target.value);
           }}
         >
-          <option value="">Todos os setores</option>
+          <option value="todos">Todos os setores</option>
           {setores.map(([id, nome]) => (
             <option key={id} value={id}>
               {nome}
@@ -182,47 +208,58 @@ export function PaginaDemandas(): ReactNode {
         </select>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         {(
           [
-            ['VESTIR', 'Para vestir', paraVestir.length],
-            ['LIMPAR', 'Para limpar', paraLimpar.length],
+            ['VESTIR', 'A vestir', paraVestir.filter((l) => !l.demanda_id).length],
+            ['LIMPAR', 'A limpar', paraLimpar.filter((l) => !l.demanda_id).length],
+            ['TODOS', 'Todos os leitos', null],
           ] as const
         ).map(([valor, rotulo, n]) => (
           <Button
             key={valor}
             variant={aba === valor ? 'default' : 'outline'}
-            className="h-11 text-base"
+            className="h-11 px-2 text-base"
             onClick={() => setAba(valor)}
           >
-            {rotulo} ({n})
+            {rotulo}
+            {n !== null && ` (${n})`}
           </Button>
         ))}
       </div>
 
-      <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-        <span>
-          {todos
-            ? 'Todos os leitos'
-            : aba === 'VESTIR'
-              ? 'Leitos limpos sem camareira'
-              : 'Leitos reservados sem carrinho'}
-        </span>
-        <Button
-          variant="link"
-          size="sm"
-          className="h-auto p-0"
-          onClick={() => setVerTodos(!verTodos)}
-        >
-          {verTodos ? 'Ver só pendentes' : 'Ver todos'}
-        </Button>
-      </div>
+      <p className="text-sm text-muted-foreground">
+        {aba === 'VESTIR'
+          ? 'Leitos limpos esperando camareira — assuma o que você vai vestir.'
+          : aba === 'LIMPAR'
+            ? 'Leitos sujos com reserva do NIR — envie para um carrinho.'
+            : 'Todos os leitos, por estado. Reservados e com prioridade aparecem primeiro.'}
+      </p>
 
       {consulta.isLoading && <p className="text-sm text-muted-foreground">Carregando leitos…</p>}
       {!consulta.isLoading && lista.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          {todos ? 'Nenhum leito encontrado.' : 'Nada pendente agora.'}
+          {busca ? 'Nenhum leito encontrado.' : 'Nada pendente agora.'}
         </p>
+      )}
+
+      {aba === 'TODOS' && (
+        <div className="flex flex-col gap-5">
+          {grupos.map(([e, itens]) => (
+            <section key={e}>
+              <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
+                <span className={cn('size-2.5 rounded-full', COR_ESTADO[e].ponto)} />
+                {ESTADOS_LEITO[e]}
+                <span className="font-normal text-muted-foreground">({itens.length})</span>
+              </h2>
+              <ul className="flex flex-col gap-2">
+                {itens.map((item) => (
+                  <CartaoLeito key={item.leito_id} item={item} agora={agora} semMeta />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
 
       <ul className="flex flex-col gap-2">

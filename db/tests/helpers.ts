@@ -15,7 +15,14 @@ export const appPool = new pg.Pool({
 });
 
 export type Perfil =
-  'SETOR' | 'NIR' | 'CAMAREIRA' | 'HIGIENIZACAO' | 'GESTAO_HIGIENIZACAO' | 'ADMIN';
+  | 'SETOR'
+  | 'NIR'
+  | 'CAMAREIRA'
+  | 'HIGIENIZACAO'
+  | 'GESTAO_HIGIENIZACAO'
+  | 'GESTAO_MANUTENCAO'
+  | 'OFICINA'
+  | 'ADMIN';
 
 export interface Contexto {
   perfil: Perfil | null;

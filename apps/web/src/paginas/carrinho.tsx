@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Keyboard } from 'lucide-react';
@@ -19,7 +19,6 @@ import { LeitorQr } from '@/componentes/leitor-qr';
 import { FaixaCracha, IdentificarCracha, useCrachaSessao } from '@/componentes/identificar-cracha';
 import { CronometroMeta } from '@/componentes/cronometro-meta';
 import { DemandasCarrinho } from '@/componentes/demandas-carrinho';
-import { useAvisoNovas } from '@/lib/demandas';
 import { normalizarCodigo, resolverAcaoCarrinho } from '@/lib/logica-carrinho';
 import { tocarBip, tocarErro, tocarSucesso } from '@/lib/som';
 import { TIPOS_LIMPEZA, type DemandaCarrinho, type ExecucaoAberta, type ResultadoExecucao } from '@/lib/tipos';
@@ -42,8 +41,6 @@ export function PaginaCarrinho(): ReactNode {
     queryKey: ['demandas', 'carrinho'],
     queryFn: () => apiFetch<DemandaCarrinho[]>('/demandas/carrinho'),
   });
-  const idsDemandas = useMemo(() => consultaDemandas.data?.map((d) => d.id), [consultaDemandas.data]);
-  useAvisoNovas(idsDemandas, () => 'Novo leito para limpar');
 
   const [cracha, setCracha] = useCrachaSessao('hsc.carrinho.cracha');
   const [painel, setPainel] = useState<Painel>({ tipo: 'nenhum' });

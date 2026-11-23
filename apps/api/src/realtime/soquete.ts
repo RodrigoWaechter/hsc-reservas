@@ -29,6 +29,9 @@ function prepararSala(app: FastifyInstance, soquete: Socket): Promise<void> {
     ) {
       soquete.join('fila');
     }
+    if (ctx.perfil === 'GESTAO_MANUTENCAO' || ctx.perfil === 'OFICINA') {
+      soquete.join('manutencao');
+    }
 
     if (ctx.perfil === 'NIR' || ctx.perfil === 'ADMIN') {
       const reservas = await c.query(LISTA_RESERVAS_SQL);
@@ -37,7 +40,11 @@ function prepararSala(app: FastifyInstance, soquete: Socket): Promise<void> {
     } else if (ctx.perfil === 'SETOR') {
       const reservas = await c.query(LISTA_RESERVAS_SQL);
       soquete.emit('sync', { reservas: reservas.rows });
-    } else if (ctx.perfil === 'GESTAO_HIGIENIZACAO') {
+    } else if (
+      ctx.perfil === 'GESTAO_HIGIENIZACAO' ||
+      ctx.perfil === 'GESTAO_MANUTENCAO' ||
+      ctx.perfil === 'OFICINA'
+    ) {
       soquete.emit('sync', {});
     } else {
       const fila = await c.query(FILA_SQL);

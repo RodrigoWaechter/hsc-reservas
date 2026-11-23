@@ -1,5 +1,12 @@
 export type Perfil =
-  'ADMIN' | 'NIR' | 'SETOR' | 'CAMAREIRA' | 'HIGIENIZACAO' | 'GESTAO_HIGIENIZACAO';
+  | 'ADMIN'
+  | 'NIR'
+  | 'SETOR'
+  | 'CAMAREIRA'
+  | 'HIGIENIZACAO'
+  | 'GESTAO_HIGIENIZACAO'
+  | 'GESTAO_MANUTENCAO'
+  | 'OFICINA';
 
 export type FuncaoColaboradora = 'HIGIENIZACAO' | 'CAMAREIRA';
 
@@ -73,6 +80,7 @@ export interface Usuario {
   trocar_senha: boolean;
   criado_em: string;
   setores: string[];
+  oficina_id: string | null;
 }
 
 export type EstadoReserva = 'SEM_LEITO' | 'LEITO_DEFINIDO' | 'ATENDIDA' | 'CANCELADA';
@@ -114,6 +122,8 @@ export const PERFIS: { valor: Perfil; rotulo: string }[] = [
   { valor: 'CAMAREIRA', rotulo: 'Camareira' },
   { valor: 'HIGIENIZACAO', rotulo: 'Higienização (carrinho)' },
   { valor: 'GESTAO_HIGIENIZACAO', rotulo: 'Gestão da higienização' },
+  { valor: 'GESTAO_MANUTENCAO', rotulo: 'Gestão da manutenção' },
+  { valor: 'OFICINA', rotulo: 'Oficina (manutenção)' },
 ];
 
 export const ESTADOS_LEITO: Record<string, string> = {
@@ -234,6 +244,8 @@ export interface ResultadoExecucao {
   mensagem?: string;
   nao_conformes?: number;
   manutencao?: number;
+  /** Tickets abertos pelos itens marcados "Manutenção" no checklist. */
+  tickets?: { ordem: number; id: string; numero: number }[];
 }
 
 export interface ItemChecklist {

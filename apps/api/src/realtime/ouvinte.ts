@@ -23,7 +23,7 @@ export function iniciarOuvinteRealtime(io: Server): () => void {
     } catch {
       return;
     }
-    const salas = ['nir', 'fila'];
+    const salas = ['nir', 'fila', 'manutencao'];
     if (payload.setor) {
       salas.push(`setor:${payload.setor}`);
     }

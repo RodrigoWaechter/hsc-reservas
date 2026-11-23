@@ -4,11 +4,13 @@ import { comContextoDoUsuario, chamar } from '../lib/contexto';
 import { ErroApp } from '../lib/erros';
 import { exigirAutenticacao, exigirPerfil } from '../auth/guardas';
 import { hashSenha, senhaProvisoria } from '../auth/senhas';
+import { PERFIS } from '../lib/perfis';
 
 const CorpoUsuario = z.object({
   nome: z.string().trim().min(1),
   email: z.string().trim().toLowerCase().min(3),
-  perfil: z.enum(['SETOR', 'NIR', 'CAMAREIRA', 'HIGIENIZACAO', 'GESTAO_HIGIENIZACAO', 'ADMIN']),
+  perfil: z.enum(PERFIS),
+  oficinaId: z.string().uuid().nullable().optional(),
   setores: z.array(z.string().uuid()).nullable().optional(),
   ativo: z.boolean().nullable().optional(),
   senhaProvisoria: z.string().min(8).optional(),
@@ -26,6 +28,7 @@ export default async function registrarRotasUsuarios(app: FastifyInstance): Prom
       exigirPerfil(ctx, 'ADMIN');
       const res = await c.query(`
         SELECT u.id, u.nome, u.email, u.perfil::text AS perfil, u.ativo, u.trocar_senha,
+               u.oficina_id,
                u.criado_em,
                COALESCE(
                  json_agg(us.setor_id::text) FILTER (WHERE us.setor_id IS NOT NULL),
@@ -59,6 +62,7 @@ export default async function registrarRotasUsuarios(app: FastifyInstance): Prom
         corpo.setores ?? null,
         corpo.ativo ?? null,
         hash,
+        corpo.oficinaId ?? null,
       ])) as string;
       return { id, senhaProvisoria: senha };
     });
@@ -80,6 +84,7 @@ export default async function registrarRotasUsuarios(app: FastifyInstance): Prom
         corpo.setores ?? null,
         corpo.ativo ?? null,
         hash,
+        corpo.oficinaId ?? null,
       ]);
       return { id };
     });

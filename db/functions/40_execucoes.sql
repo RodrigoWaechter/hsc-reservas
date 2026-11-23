@@ -365,6 +365,7 @@ DECLARE
   v_validos integer;
   v_nao_conformes integer;
   v_manutencao integer;
+  v_tickets jsonb;
 BEGIN
   PERFORM app.exigir_perfil('CAMAREIRA');
 
@@ -429,6 +430,9 @@ BEGIN
   INTO v_nao_conformes, v_manutencao
   FROM app.checklist_resposta WHERE checklist_id = v_checklist;
 
+  -- Itens marcados "Manutenção" viram tickets para a gestão de manutenção.
+  v_tickets := app.criar_tickets_do_checklist(v_checklist, c.id);
+
   UPDATE app.leito
   SET estado = 'PRONTO',
       estado_atualizado_em = now(),
@@ -449,7 +453,7 @@ BEGIN
 
   RETURN jsonb_build_object('leito_id', l.id, 'identificacao', l.identificacao,
     'reserva_id', e.reserva_id, 'checklist_id', v_checklist,
-    'nao_conformes', v_nao_conformes, 'manutencao', v_manutencao);
+    'nao_conformes', v_nao_conformes, 'manutencao', v_manutencao, 'tickets', v_tickets);
 END;
 $$;
 

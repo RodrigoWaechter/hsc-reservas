@@ -55,6 +55,8 @@ const CHAVE_POR_TABELA: Record<string, readonly (readonly string[])[]> = {
   reserva: [['leitos'], ['reservas'], ['fila']],
   execucao: [['leitos'], ['reservas'], ['fila'], ['execucoes'], ['demandas']],
   demanda: [['leitos'], ['demandas']],
+  ticket: [['tickets']],
+  colaborador_manutencao: [['colaboradores-manutencao'], ['oficinas']],
 };
 
 export function useInvalidacaoTempoReal(): void {

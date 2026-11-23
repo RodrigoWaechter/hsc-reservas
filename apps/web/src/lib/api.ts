@@ -77,3 +77,18 @@ export async function apiFetch<T>(caminho: string, opcoes: RequestInit = {}): Pr
 export function caminhoApi(caminho: string): string {
   return `/api${caminho}`;
 }
+
+/** Baixa um arquivo autenticado (ex.: foto de ticket) como Blob. */
+export async function apiBlob(caminho: string): Promise<Blob> {
+  const token = obterToken();
+  const resposta = await fetch(`/api${caminho}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (resposta.status === 401 && token && (await renovarSessao())) {
+    return apiBlob(caminho);
+  }
+  if (!resposta.ok) {
+    throw new ErroApi('ERRO_ARQUIVO', 'Não foi possível baixar o arquivo.', resposta.status);
+  }
+  return resposta.blob();
+}
