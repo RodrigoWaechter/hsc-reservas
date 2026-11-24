@@ -17,6 +17,9 @@ const PERFIS_TICKET: Perfil[] = [
 const PERFIS_ABRIR: Perfil[] = ['CAMAREIRA', 'GESTAO_HIGIENIZACAO', 'GESTAO_MANUTENCAO', 'NIR', 'ADMIN'];
 const PERFIS_GESTAO: Perfil[] = ['GESTAO_MANUTENCAO', 'ADMIN'];
 const PERFIS_REPARO: Perfil[] = ['OFICINA', 'GESTAO_MANUTENCAO', 'ADMIN'];
+/** Enquanto a manutenção não usa o sistema, a gestão da higienização leva o ticket ao sistema interno. */
+const PERFIS_REGISTRAR: Perfil[] = ['GESTAO_HIGIENIZACAO', 'ADMIN'];
+const PERFIS_CANCELAR: Perfil[] = ['GESTAO_MANUTENCAO', 'GESTAO_HIGIENIZACAO', 'ADMIN'];
 /** Quem anexa foto: quem abre (na abertura) e quem repara (na conclusão). */
 const PERFIS_FOTO: Perfil[] = [...PERFIS_ABRIR, 'OFICINA'];
 
@@ -62,6 +65,11 @@ const EntradaCancelar = z.object({
   motivo: z.string().trim().min(1).max(1000),
 });
 
+const EntradaRegistrar = z.object({
+  protocolo: z.string().trim().max(100).nullable().optional(),
+  observacao: z.string().trim().max(1000).nullable().optional(),
+});
+
 const EntradaColaborador = z.object({
   nome: z.string().trim().min(1).max(200),
   ativo: z.boolean().optional(),
@@ -77,7 +85,7 @@ const TICKET_SQL = `
          o.orientacao AS oficina_orientacao,
          t.responsavel_id, cm.nome AS responsavel,
          t.aberto_em, t.aberto_por_nome,
-         t.encaminhado_em, t.reparo_inicio_em, t.reparo_fim_em, t.encerrado_em, t.atualizado_em,
+         t.encaminhado_em, t.reparo_inicio_em, t.reparo_fim_em, t.encerrado_em, t.atualizado_em, t.protocolo_externo,
          (SELECT count(*)::int FROM app.ticket_foto f WHERE f.ticket_id = t.id) AS fotos
   FROM app.ticket t
   LEFT JOIN app.leito l ON l.id = t.leito_id
@@ -115,7 +123,7 @@ export default async function registrarRotasTickets(app: FastifyInstance): Promi
       exigirPerfil(ctx, ...PERFIS_TICKET);
       const res = await c.query(
         `${TICKET_SQL}
-         WHERE t.estado NOT IN ('FINALIZADO', 'CANCELADO')
+         WHERE t.estado NOT IN ('FINALIZADO', 'CANCELADO', 'REGISTRADO')
             OR t.encerrado_em > now() - make_interval(days => $1)
          ORDER BY t.aberto_em DESC
          LIMIT 1000`,
@@ -274,8 +282,22 @@ export default async function registrarRotasTickets(app: FastifyInstance): Promi
     const ticketId = ticketDaRota(req);
     const corpo = EntradaCancelar.parse(req.body);
     await comContextoDoUsuario(id(req), async (c, ctx) => {
-      exigirPerfil(ctx, ...PERFIS_GESTAO);
+      exigirPerfil(ctx, ...PERFIS_CANCELAR);
       await chamar(c, 'cancelar_ticket', [ticketId, corpo.motivo]);
+    });
+    return reply.code(204).send();
+  });
+
+  app.post('/tickets/:id/registrar', { preHandler: exigirAutenticacao }, async (req, reply) => {
+    const ticketId = ticketDaRota(req);
+    const corpo = EntradaRegistrar.parse(req.body ?? {});
+    await comContextoDoUsuario(id(req), async (c, ctx) => {
+      exigirPerfil(ctx, ...PERFIS_REGISTRAR);
+      await chamar(c, 'registrar_ticket_sistema_interno', [
+        ticketId,
+        corpo.protocolo ?? null,
+        corpo.observacao ?? null,
+      ]);
     });
     return reply.code(204).send();
   });

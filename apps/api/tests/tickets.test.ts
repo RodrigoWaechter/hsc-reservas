@@ -174,6 +174,44 @@ describe('Tickets (API)', () => {
     expect(semPermissao.statusCode).toBe(403);
   });
 
+  it('gestão da higienização registra no sistema interno', async () => {
+    const aberto = await app.inject({
+      method: 'POST',
+      url: '/tickets',
+      headers: com(tokens.camareira),
+      payload: {
+        leitoId: ids.leitos.L1,
+        descricao: 'Grade da cama solta',
+        colaboradorToken: ids.tokenCam,
+      },
+    });
+    const { id } = aberto.json() as { id: string };
+    const registrar = (token: string, payload: object) =>
+      app.inject({ method: 'POST', url: `/tickets/${id}/registrar`, headers: com(token), payload });
+
+    expect((await registrar(tokens.oficina, { protocolo: 'OS 1' })).statusCode).toBe(403);
+    expect((await registrar(tokens.gestaoHig, { protocolo: 'OS 77' })).statusCode).toBe(204);
+
+    const detalhe = await app.inject({
+      method: 'GET',
+      url: `/tickets/${id}`,
+      headers: com(tokens.gestaoHig),
+    });
+    expect(detalhe.json()).toMatchObject({ estado: 'REGISTRADO', protocolo_externo: 'OS 77' });
+    expect((await registrar(tokens.gestaoHig, {})).statusCode).toBe(409);
+
+    const lista = async (): Promise<string[]> => {
+      const res = await app.inject({ method: 'GET', url: '/tickets', headers: com(tokens.gestaoHig) });
+      return (res.json() as { id: string }[]).map((t) => t.id);
+    };
+    expect(await lista()).toContain(id);
+    await ownerPool.query(
+      "UPDATE app.ticket SET encerrado_em = now() - interval '61 days' WHERE id = $1",
+      [id],
+    );
+    expect(await lista()).not.toContain(id);
+  });
+
   it('id inválido na rota responde 404, não 500', async () => {
     const res = await app.inject({
       method: 'GET',
