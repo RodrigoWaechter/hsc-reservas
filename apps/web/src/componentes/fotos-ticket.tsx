@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
-import { Camera, ImageOff, X } from 'lucide-react';
+import { Camera, Download, ImageOff, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { ErroApi } from '@/lib/api';
@@ -86,50 +86,79 @@ export function SeletorFotos({
 function Miniatura({
   ticketId,
   foto,
+  nomeArquivo,
   aoAbrir,
 }: {
   ticketId: string;
   foto: FotoTicket;
+  nomeArquivo: string;
   aoAbrir: (url: string) => void;
 }): ReactNode {
   const url = useUrlFoto(ticketId, foto.id);
   return (
-    <button
-      type="button"
-      className="flex size-24 items-center justify-center overflow-hidden rounded-md border bg-muted"
-      onClick={() => url && aoAbrir(url)}
-      aria-label="Ampliar foto"
-    >
-      {url ? (
-        <img src={url} alt="Foto do ticket" className="size-full object-cover" />
-      ) : (
-        <ImageOff className="size-5 text-muted-foreground" />
+    <div className="flex flex-col items-center gap-1">
+      <button
+        type="button"
+        className="flex size-24 items-center justify-center overflow-hidden rounded-md border bg-muted"
+        onClick={() => url && aoAbrir(url)}
+        aria-label="Ampliar foto"
+      >
+        {url ? (
+          <img src={url} alt="Foto do ticket" className="size-full object-cover" />
+        ) : (
+          <ImageOff className="size-5 text-muted-foreground" />
+        )}
+      </button>
+      {url && (
+        // Salva a foto para anexar no sistema interno do hospital.
+        <a
+          href={url}
+          download={nomeArquivo}
+          className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-primary hover:bg-accent"
+        >
+          <Download className="size-3.5" />
+          Baixar
+        </a>
       )}
-    </button>
+    </div>
   );
 }
 
 export function GaleriaFotos({
   ticketId,
+  numero,
   fotos,
+  rotulo = 'foto',
 }: {
   ticketId: string;
+  numero: number;
   fotos: FotoTicket[];
+  rotulo?: string;
 }): ReactNode {
   const [ampliada, setAmpliada] = useState<string | null>(null);
   if (fotos.length === 0) return null;
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        {fotos.map((f) => (
-          <Miniatura key={f.id} ticketId={ticketId} foto={f} aoAbrir={setAmpliada} />
+        {fotos.map((f, i) => (
+          <Miniatura
+            key={f.id}
+            ticketId={ticketId}
+            foto={f}
+            nomeArquivo={`ticket-${numero}-${rotulo}-${i + 1}.jpg`}
+            aoAbrir={setAmpliada}
+          />
         ))}
       </div>
       <Dialog open={ampliada !== null} onOpenChange={(v) => !v && setAmpliada(null)}>
         <DialogContent className="max-w-3xl p-2">
           <DialogTitle className="sr-only">Foto ampliada</DialogTitle>
           {ampliada && (
-            <img src={ampliada} alt="Foto ampliada" className="max-h-[80dvh] w-full object-contain" />
+            <img
+              src={ampliada}
+              alt="Foto ampliada"
+              className="max-h-[80dvh] w-full object-contain"
+            />
           )}
         </DialogContent>
       </Dialog>

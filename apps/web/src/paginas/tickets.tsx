@@ -30,9 +30,11 @@ const ESTADOS_EM_ANDAMENTO: EstadoTicket[] = [
   'AGUARDANDO_REVISAO',
 ];
 
-function passaFiltro(t: Ticket, filtro: Filtro): boolean {
+function passaFiltro(t: Ticket, filtro: Filtro, separarRegistrados: boolean): boolean {
   if (filtro === 'ABERTOS') return ticketAberto(t);
-  if (filtro === 'ENCERRADOS') return !ticketAberto(t);
+  if (filtro === 'ENCERRADOS') {
+    return !ticketAberto(t) && !(separarRegistrados && t.estado === 'REGISTRADO');
+  }
   return t.estado === filtro;
 }
 
@@ -72,6 +74,9 @@ function CartaoTicket({
             {ticket.responsavel ? ` · ${ticket.responsavel}` : ''}
           </span>
         )}
+        {ticket.protocolo_externo && (
+          <span className="font-medium text-teal-800">Nº {ticket.protocolo_externo}</span>
+        )}
         {ticket.fotos > 0 && (
           <span className="flex items-center gap-1">
             <Camera className="size-3" />
@@ -96,7 +101,8 @@ function ListaTickets(): ReactNode {
   const oficinas = useOficinas();
   useTick(30_000);
   const agora = Date.now();
-  const [filtro, setFiltro] = useState<Filtro>('ABERTOS');
+  const ehGestaoHigienizacao = usuario?.perfil === 'GESTAO_HIGIENIZACAO';
+  const [filtro, setFiltro] = useState<Filtro>(ehGestaoHigienizacao ? 'ABERTO' : 'ABERTOS');
   const [oficina, setOficina] = useState('todas');
   const [busca, setBusca] = useState('');
   const [abrindo, setAbrindo] = useState(false);
@@ -118,28 +124,35 @@ function ListaTickets(): ReactNode {
     const termo = busca.trim().toLowerCase();
     return tickets.filter(
       (t) =>
-        passaFiltro(t, filtro) &&
+        passaFiltro(t, filtro, ehGestaoHigienizacao) &&
         (oficina === 'todas' || (oficina === 'sem' ? !t.oficina_id : t.oficina_id === oficina)) &&
         (termo === '' ||
           String(t.numero) === termo.replace('#', '') ||
           ondeTicket(t).toLowerCase().includes(termo) ||
           t.descricao.toLowerCase().includes(termo)),
     );
-  }, [tickets, filtro, oficina, busca]);
+  }, [tickets, filtro, oficina, busca, ehGestaoHigienizacao]);
 
-  const filtros: { valor: Filtro; rotulo: string; qtd?: number }[] = [
-    {
-      valor: 'ABERTOS',
-      rotulo: 'Em andamento',
-      qtd: ESTADOS_EM_ANDAMENTO.reduce((s, e) => s + (contagem.get(e) ?? 0), 0),
-    },
-    ...ESTADOS_EM_ANDAMENTO.filter((e) => !(ehOficina && e === 'ABERTO')).map((e) => ({
-      valor: e,
-      rotulo: ESTADOS_TICKET[e].rotulo,
-      qtd: contagem.get(e) ?? 0,
-    })),
-    { valor: 'ENCERRADOS', rotulo: 'Encerrados' },
-  ];
+  // Enquanto a manutenção não usa o sistema, a gestão da higienização só registra os abertos.
+  const filtros: { valor: Filtro; rotulo: string; qtd?: number }[] = ehGestaoHigienizacao
+    ? [
+        { valor: 'ABERTO', rotulo: 'A registrar', qtd: contagem.get('ABERTO') ?? 0 },
+        { valor: 'REGISTRADO', rotulo: 'Registrados' },
+        { valor: 'ENCERRADOS', rotulo: 'Encerrados' },
+      ]
+    : [
+        {
+          valor: 'ABERTOS',
+          rotulo: 'Em andamento',
+          qtd: ESTADOS_EM_ANDAMENTO.reduce((s, e) => s + (contagem.get(e) ?? 0), 0),
+        },
+        ...ESTADOS_EM_ANDAMENTO.filter((e) => !(ehOficina && e === 'ABERTO')).map((e) => ({
+          valor: e,
+          rotulo: ESTADOS_TICKET[e].rotulo,
+          qtd: contagem.get(e) ?? 0,
+        })),
+        { valor: 'ENCERRADOS', rotulo: 'Encerrados' },
+      ];
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
@@ -151,9 +164,11 @@ function ListaTickets(): ReactNode {
           <p className="text-sm text-muted-foreground">
             {ehOficina
               ? 'Tickets encaminhados para a sua oficina. Inicie o reparo e, ao terminar, conclua para a gestão revisar.'
-              : perfil === 'GESTAO_MANUTENCAO'
-                ? 'Encaminhe os tickets abertos para a oficina certa e revise os reparos concluídos.'
-                : 'Problemas encontrados nos leitos e o andamento de cada um na manutenção.'}
+              : ehGestaoHigienizacao
+                ? 'Tickets abertos pelas camareiras. Registre cada um no sistema interno do hospital e marque aqui como registrado.'
+                : perfil === 'GESTAO_MANUTENCAO'
+                  ? 'Encaminhe os tickets abertos para a oficina certa e revise os reparos concluídos.'
+                  : 'Problemas encontrados nos leitos e o andamento de cada um na manutenção.'}
           </p>
         </div>
         {podeAbrir && (
@@ -198,7 +213,7 @@ function ListaTickets(): ReactNode {
             onChange={(e) => setBusca(e.target.value)}
           />
         </div>
-        {!ehOficina && (
+        {!ehOficina && !ehGestaoHigienizacao && (
           <select
             aria-label="Oficina"
             className="h-10 rounded-md border border-input bg-background px-3 text-sm"
@@ -232,8 +247,10 @@ function ListaTickets(): ReactNode {
         ))}
       </div>
 
-      {filtro === 'ENCERRADOS' && (
-        <p className="text-xs text-muted-foreground">Mostrando os encerrados dos últimos 60 dias.</p>
+      {(filtro === 'ENCERRADOS' || filtro === 'REGISTRADO') && (
+        <p className="text-xs text-muted-foreground">
+          Mostrando os encerrados dos últimos 60 dias.
+        </p>
       )}
 
       {abrindo && <DialogoAbrirTicket aoFechar={() => setAbrindo(false)} />}
@@ -251,8 +268,8 @@ function AbrirTicketCamareira(): ReactNode {
       <div>
         <h1 className="text-2xl font-semibold">Abrir ticket de manutenção</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Encontrou algo quebrado ou com defeito? Tire uma foto e descreva o problema. A gestão de
-          manutenção recebe na hora e encaminha para a oficina.
+          Encontrou algo quebrado ou com defeito? Tire uma foto e descreva o problema. A gestão da
+          higienização recebe na hora e registra no sistema de manutenção do hospital.
         </p>
       </div>
       <Button className="h-14 px-8 text-base" onClick={() => setAbrindo(true)}>

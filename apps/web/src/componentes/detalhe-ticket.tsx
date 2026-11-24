@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Ban, Check, Hammer, Send, Undo2, Wrench } from 'lucide-react';
+import { Ban, Check, ClipboardCheck, Copy, Hammer, Send, Undo2, Wrench } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,10 +21,12 @@ import {
   ESTADOS_TICKET,
   ROTULO_TEMPO_ETAPA,
   TIPOS_EVENTO,
+  copiarTexto,
   enviarFotos,
   formatarDuracao,
   ondeTicket,
   temposPorEtapa,
+  textoParaSistemaInterno,
   ticketAberto,
   useOficinas,
   useTicket,
@@ -33,7 +35,7 @@ import {
 import { useTick } from '@/lib/tique';
 import { cn } from '@/lib/utils';
 
-type Acao = 'encaminhar' | 'iniciar' | 'concluir' | 'devolver' | 'cancelar';
+type Acao = 'encaminhar' | 'iniciar' | 'concluir' | 'devolver' | 'cancelar' | 'registrar';
 
 const CLASSE_CAMPO =
   'flex w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
@@ -61,6 +63,7 @@ function PainelAcao({
   const [oficinaId, setOficinaId] = useState(ticket.oficina_id ?? '');
   const [responsavelId, setResponsavelId] = useState('');
   const [texto, setTexto] = useState('');
+  const [protocolo, setProtocolo] = useState('');
   const [fotos, setFotos] = useState<string[]>([]);
   const [enviando, setEnviando] = useState(false);
 
@@ -76,6 +79,7 @@ function PainelAcao({
     concluir: 'O que foi feito?',
     devolver: 'Por que volta para a oficina?',
     cancelar: 'Motivo do cancelamento',
+    registrar: 'Observação (opcional)',
   };
 
   async function confirmar(): Promise<void> {
@@ -98,6 +102,7 @@ function PainelAcao({
       concluir: ['concluir', { observacao: obs }],
       devolver: ['revisar', { aprovado: false, observacao: obs }],
       cancelar: ['cancelar', { motivo: obs }],
+      registrar: ['registrar', { protocolo: protocolo.trim() || null, observacao: obs }],
     };
     const [rota, corpo] = rotas[acao];
     setEnviando(true);
@@ -111,7 +116,9 @@ function PainelAcao({
         body: JSON.stringify(corpo),
       });
       void client.invalidateQueries({ queryKey: ['tickets'] });
-      toast.success('Ticket atualizado.');
+      toast.success(
+        acao === 'registrar' ? `Ticket #${ticket.numero} registrado.` : 'Ticket atualizado.',
+      );
       aoFechar();
     } catch (excecao) {
       toast.error(excecao instanceof ErroApi ? excecao.mensagem : 'Falha ao atualizar o ticket.');
@@ -173,6 +180,20 @@ function PainelAcao({
         </div>
       )}
 
+      {acao === 'registrar' && (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="acao-protocolo">Número do chamado no sistema interno (opcional)</Label>
+          <input
+            id="acao-protocolo"
+            className={`${CLASSE_CAMPO} h-11`}
+            value={protocolo}
+            maxLength={100}
+            autoComplete="off"
+            onChange={(e) => setProtocolo(e.target.value)}
+          />
+        </div>
+      )}
+
       <div className="flex flex-col gap-2">
         <Label htmlFor="acao-texto">{rotuloTexto[acao]}</Label>
         <textarea
@@ -221,7 +242,19 @@ function BotoesAcao({
   const perfil = usuario?.perfil;
   const gestao = perfil === 'GESTAO_MANUTENCAO' || perfil === 'ADMIN';
   const reparo = gestao || perfil === 'OFICINA';
+  // Enquanto a manutenção não usa o sistema, a gestão da higienização leva o ticket
+  // para o sistema interno do hospital.
+  const registra = perfil === 'GESTAO_HIGIENIZACAO' || perfil === 'ADMIN';
+  const cancela = gestao || perfil === 'GESTAO_HIGIENIZACAO';
   const e = ticket.estado;
+
+  async function copiar(): Promise<void> {
+    if (await copiarTexto(textoParaSistemaInterno(ticket))) {
+      toast.success('Texto copiado. Cole no sistema interno.');
+    } else {
+      toast.error('Não foi possível copiar. Selecione o texto do ticket e copie à mão.');
+    }
+  }
 
   async function aprovar(): Promise<void> {
     setAprovando(true);
@@ -240,13 +273,35 @@ function BotoesAcao({
   }
 
   const botoes: ReactNode[] = [];
+  if (registra && ticketAberto(ticket)) {
+    botoes.push(
+      <Button key="copiar" variant="outline" className="h-11" onClick={() => void copiar()}>
+        <Copy className="size-4" />
+        Copiar texto
+      </Button>,
+      <Button
+        key="registrar"
+        variant={perfil === 'GESTAO_HIGIENIZACAO' ? 'default' : 'outline'}
+        className="h-11"
+        onClick={() => aoEscolher('registrar')}
+      >
+        <ClipboardCheck className="size-4" />
+        Registrei no sistema interno
+      </Button>,
+    );
+  }
   if (gestao && e === 'AGUARDANDO_REVISAO') {
     botoes.push(
       <Button key="aprovar" className="h-11" disabled={aprovando} onClick={() => void aprovar()}>
         <Check className="size-4" />
         Aprovar e finalizar
       </Button>,
-      <Button key="devolver" variant="outline" className="h-11" onClick={() => aoEscolher('devolver')}>
+      <Button
+        key="devolver"
+        variant="outline"
+        className="h-11"
+        onClick={() => aoEscolher('devolver')}
+      >
         <Undo2 className="size-4" />
         Devolver à oficina
       </Button>,
@@ -291,7 +346,7 @@ function BotoesAcao({
       </Button>,
     );
   }
-  if (gestao && ticketAberto(ticket)) {
+  if (cancela && ticketAberto(ticket)) {
     botoes.push(
       <Button
         key="cancelar"
@@ -316,6 +371,7 @@ export function DialogoDetalheTicket({
   aoFechar: () => void;
 }): ReactNode {
   const consulta = useTicket(ticketId);
+  const { usuario } = useAuth();
   const [acao, setAcao] = useState<Acao | null>(null);
   useTick(30_000);
   const agora = Date.now();
@@ -325,7 +381,8 @@ export function DialogoDetalheTicket({
   const fotosReparo = t?.lista_fotos.filter((f) => f.etapa === 'CONCLUSAO') ?? [];
   const tempos = t ? temposPorEtapa(t.eventos, agora) : [];
   const total = t
-    ? (t.encerrado_em ? new Date(t.encerrado_em).getTime() : agora) - new Date(t.aberto_em).getTime()
+    ? (t.encerrado_em ? new Date(t.encerrado_em).getTime() : agora) -
+      new Date(t.aberto_em).getTime()
     : 0;
 
   return (
@@ -362,6 +419,12 @@ export function DialogoDetalheTicket({
                   )}
                 </p>
               )}
+              {t.protocolo_externo && (
+                <p className="mt-1 text-sm">
+                  Chamado no sistema interno:{' '}
+                  <span className="font-medium">{t.protocolo_externo}</span>
+                </p>
+              )}
               {t.oficina_orientacao && ticketAberto(t) && (
                 <p className="mt-1 text-xs text-amber-800">{t.oficina_orientacao}</p>
               )}
@@ -370,13 +433,18 @@ export function DialogoDetalheTicket({
             {fotosAbertura.length > 0 && (
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium">Fotos do problema</p>
-                <GaleriaFotos ticketId={t.id} fotos={fotosAbertura} />
+                <GaleriaFotos ticketId={t.id} numero={t.numero} fotos={fotosAbertura} />
               </div>
             )}
             {fotosReparo.length > 0 && (
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium">Fotos do reparo</p>
-                <GaleriaFotos ticketId={t.id} fotos={fotosReparo} />
+                <GaleriaFotos
+                  ticketId={t.id}
+                  numero={t.numero}
+                  fotos={fotosReparo}
+                  rotulo="reparo"
+                />
               </div>
             )}
 
@@ -391,7 +459,12 @@ export function DialogoDetalheTicket({
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {tempos.map(({ etapa, ms }) => (
                   <div key={etapa} className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">{ROTULO_TEMPO_ETAPA[etapa]}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {etapa === 'ABERTO' &&
+                      (usuario?.perfil === 'GESTAO_HIGIENIZACAO' || t.estado === 'REGISTRADO')
+                        ? 'Esperando registro'
+                        : ROTULO_TEMPO_ETAPA[etapa]}
+                    </p>
                     <p className="font-semibold tabular-nums">{formatarDuracao(ms)}</p>
                   </div>
                 ))}
@@ -418,7 +491,9 @@ export function DialogoDetalheTicket({
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {formatarDataHora(e.ocorrido_em)} · {e.autor_nome ?? '—'}
-                      {e.colaborador && e.tipo === 'REPARO_INICIADO' ? ` · com ${e.colaborador}` : ''}
+                      {e.colaborador && e.tipo === 'REPARO_INICIADO'
+                        ? ` · com ${e.colaborador}`
+                        : ''}
                     </p>
                     {e.observacao && (
                       <p className="mt-1 rounded-md bg-muted px-2 py-1 text-sm whitespace-pre-wrap">

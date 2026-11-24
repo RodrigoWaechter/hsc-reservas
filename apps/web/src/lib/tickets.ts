@@ -7,13 +7,15 @@ import { formatarDecorrido } from '@/lib/decorrido';
 import { tocarNovoPedido } from '@/lib/som';
 import type { Perfil } from '@/lib/tipos';
 
-export type EstadoTicket =
-  | 'ABERTO'
-  | 'ENCAMINHADO'
-  | 'EM_REPARO'
-  | 'AGUARDANDO_REVISAO'
-  | 'FINALIZADO'
-  | 'CANCELADO';
+import { avisoTicket, estadosPendentes, ondeTicket, type EstadoTicket } from '@/lib/logica-tickets';
+
+export {
+  ondeTicket,
+  temposPorEtapa,
+  textoParaSistemaInterno,
+  ticketAberto,
+  type EstadoTicket,
+} from '@/lib/logica-tickets';
 
 export const ESTADOS_TICKET: Record<EstadoTicket, { rotulo: string; classe: string }> = {
   ABERTO: { rotulo: 'Aberto', classe: 'border-red-300 bg-red-50 text-red-800' },
@@ -25,6 +27,10 @@ export const ESTADOS_TICKET: Record<EstadoTicket, { rotulo: string; classe: stri
   },
   FINALIZADO: { rotulo: 'Finalizado', classe: 'border-emerald-300 bg-emerald-50 text-emerald-900' },
   CANCELADO: { rotulo: 'Cancelado', classe: 'border-zinc-300 bg-zinc-100 text-zinc-600' },
+  REGISTRADO: {
+    rotulo: 'Registrado no sistema interno',
+    classe: 'border-teal-300 bg-teal-50 text-teal-900',
+  },
 };
 
 export const TIPOS_EVENTO: Record<string, string> = {
@@ -36,6 +42,7 @@ export const TIPOS_EVENTO: Record<string, string> = {
   DEVOLVIDO: 'Devolvido à oficina',
   FINALIZADO: 'Finalizado',
   CANCELADO: 'Cancelado',
+  REGISTRADO: 'Registrado no sistema interno',
 };
 
 export interface Ticket {
@@ -61,6 +68,7 @@ export interface Ticket {
   reparo_fim_em: string | null;
   encerrado_em: string | null;
   atualizado_em: string;
+  protocolo_externo: string | null;
   fotos: number;
 }
 
@@ -117,15 +125,6 @@ export const PERFIS_ABREM_TICKET: Perfil[] = [
   'NIR',
   'ADMIN',
 ];
-
-export function ticketAberto(t: Pick<Ticket, 'estado'>): boolean {
-  return t.estado !== 'FINALIZADO' && t.estado !== 'CANCELADO';
-}
-
-export function ondeTicket(t: Pick<Ticket, 'leito' | 'setor' | 'local'>): string {
-  if (t.leito) return t.setor ? `Leito ${t.leito} · ${t.setor}` : `Leito ${t.leito}`;
-  return t.local ?? '—';
-}
 
 export function useTickets(ativo = true): UseQueryResult<Ticket[]> {
   return useQuery({
@@ -229,40 +228,12 @@ export function useUrlFoto(ticketId: string, fotoId: string): string | null {
   return url;
 }
 
-const ORDEM_ETAPAS: EstadoTicket[] = ['ABERTO', 'ENCAMINHADO', 'EM_REPARO', 'AGUARDANDO_REVISAO'];
-
 export const ROTULO_TEMPO_ETAPA: Record<string, string> = {
   ABERTO: 'Esperando encaminhamento',
   ENCAMINHADO: 'Na fila da oficina',
   EM_REPARO: 'Em reparo',
   AGUARDANDO_REVISAO: 'Esperando revisão',
 };
-
-/**
- * Quanto tempo o ticket ficou em cada etapa, somando as idas e voltas
- * (ex.: devolvido para a oficina conta o reparo duas vezes).
- */
-export function temposPorEtapa(
-  eventos: Pick<EventoTicket, 'estado_novo' | 'ocorrido_em'>[],
-  agora = Date.now(),
-): { etapa: EstadoTicket; ms: number }[] {
-  const soma = new Map<EstadoTicket, number>();
-  const ordenados = [...eventos]
-    .filter((e) => e.estado_novo !== null)
-    .sort((a, b) => new Date(a.ocorrido_em).getTime() - new Date(b.ocorrido_em).getTime());
-  ordenados.forEach((e, i) => {
-    const estado = e.estado_novo as EstadoTicket;
-    if (estado === 'FINALIZADO' || estado === 'CANCELADO') return;
-    const inicio = new Date(e.ocorrido_em).getTime();
-    const proximo = ordenados[i + 1];
-    const fim = proximo ? new Date(proximo.ocorrido_em).getTime() : agora;
-    soma.set(estado, (soma.get(estado) ?? 0) + Math.max(0, fim - inicio));
-  });
-  return ORDEM_ETAPAS.filter((e) => soma.has(e)).map((etapa) => ({
-    etapa,
-    ms: soma.get(etapa) ?? 0,
-  }));
-}
 
 export function formatarDuracao(ms: number): string {
   const minutos = Math.floor(ms / 60000);
@@ -274,25 +245,14 @@ export function formatarDuracao(ms: number): string {
   return `${horas}h ${minutos % 60}min`;
 }
 
-/** O que espera ação de cada perfil: a gestão encaminha e revisa; a oficina inicia e conclui. */
-const PENDENTES_POR_PERFIL: Partial<Record<Perfil, EstadoTicket[]>> = {
-  GESTAO_MANUTENCAO: ['ABERTO', 'AGUARDANDO_REVISAO'],
-  OFICINA: ['ENCAMINHADO', 'EM_REPARO'],
-};
-
-const AVISO_POR_ESTADO: Partial<Record<EstadoTicket, string>> = {
-  ABERTO: 'para encaminhar',
-  AGUARDANDO_REVISAO: 'para revisar',
-  ENCAMINHADO: 'para a sua oficina',
-};
-
 /**
  * Tickets que esperam ação do perfil logado (contador no menu). Avisa com som
  * quando chega um novo, como os alertas da camareira.
  */
 export function useTicketsPendentes(): number | undefined {
   const { usuario } = useAuth();
-  const estados = usuario ? PENDENTES_POR_PERFIL[usuario.perfil] : undefined;
+  const perfil = usuario?.perfil;
+  const estados = perfil ? estadosPendentes(perfil) : undefined;
   const consulta = useTickets(estados !== undefined);
   const pendentes = useMemo(
     () => (estados ? (consulta.data ?? []).filter((t) => estados.includes(t.estado)) : []),
@@ -306,12 +266,15 @@ export function useTicketsPendentes(): number | undefined {
     const chaves = new Set(pendentes.map((t) => `${t.id}:${t.estado}`));
     if (anteriores.current) {
       const novos = pendentes.filter(
-        (t) => !anteriores.current?.has(`${t.id}:${t.estado}`) && AVISO_POR_ESTADO[t.estado],
+        (t) =>
+          !anteriores.current?.has(`${t.id}:${t.estado}`) &&
+          perfil &&
+          avisoTicket(perfil, t.estado),
       );
       if (novos.length > 0) {
         tocarNovoPedido();
         for (const t of novos.slice(0, 3)) {
-          toast.info(`Ticket #${t.numero} ${AVISO_POR_ESTADO[t.estado]}`, {
+          toast.info(`Ticket #${t.numero} ${perfil ? avisoTicket(perfil, t.estado) : ''}`, {
             description: `${ondeTicket(t)} — ${t.descricao}`,
             duration: 15000,
           });
@@ -319,7 +282,7 @@ export function useTicketsPendentes(): number | undefined {
       }
     }
     anteriores.current = chaves;
-  }, [consulta.data, pendentes]);
+  }, [consulta.data, pendentes, perfil]);
 
   return estados ? (consulta.data ? pendentes.length : undefined) : undefined;
 }
@@ -328,4 +291,34 @@ export function useTicketsPendentes(): number | undefined {
 export function haQuanto(iso: string, agora: number): string {
   const d = formatarDecorrido(iso, new Date(agora));
   return d === 'agora' || d === '' ? 'agora' : `há ${d}`;
+}
+
+/**
+ * Copia para a área de transferência. Sem HTTPS o navigator.clipboard não existe,
+ * então cai no jeito antigo (textarea + execCommand). Devolve false se nada deu certo.
+ */
+export async function copiarTexto(texto: string): Promise<boolean> {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(texto);
+      return true;
+    } catch {
+      // segue para o jeito antigo
+    }
+  }
+  const area = document.createElement('textarea');
+  area.value = texto;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  area.remove();
+  return ok;
 }
