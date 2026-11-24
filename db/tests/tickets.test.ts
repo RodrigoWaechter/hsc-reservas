@@ -262,3 +262,98 @@ describe('Tickets de manutenção', () => {
     );
   });
 });
+
+describe('Registro no sistema interno', () => {
+  async function ticket(id: string): Promise<Record<string, unknown>> {
+    const res = await ownerPool.query(
+      `SELECT estado::text, protocolo_externo, encerrado_em IS NOT NULL AS encerrado, oficina_id
+       FROM app.ticket WHERE id = $1`,
+      [id],
+    );
+    return res.rows[0];
+  }
+
+  it('gestão da higienização registra e o ticket encerra', async () => {
+    const id = await abrir();
+    await comUsuario(gestaoHig, (c) =>
+      chamar(c, 'registrar_ticket_sistema_interno', [id, ' OS 4521 ', 'Lançado no MV']),
+    );
+    expect(await ticket(id)).toEqual({
+      estado: 'REGISTRADO',
+      protocolo_externo: 'OS 4521',
+      encerrado: true,
+      oficina_id: null,
+    });
+    const ultimo = await ownerPool.query(
+      `SELECT tipo, autor_nome, estado_novo::text, observacao FROM app.ticket_evento
+       WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1`,
+      [id],
+    );
+    expect(ultimo.rows[0]).toEqual({
+      tipo: 'REGISTRADO',
+      autor_nome: 'Gestão Higienização',
+      estado_novo: 'REGISTRADO',
+      observacao: 'Lançado no MV',
+    });
+  });
+
+  it('número do chamado é opcional', async () => {
+    const id = await abrir();
+    await comUsuario(gestaoHig, (c) =>
+      chamar(c, 'registrar_ticket_sistema_interno', [id, '  ', null]),
+    );
+    expect(await ticket(id)).toMatchObject({ estado: 'REGISTRADO', protocolo_externo: null });
+  });
+
+  it('não registra ticket encerrado nem por quem não é gestão da higienização', async () => {
+    const id = await abrir();
+    await comUsuario(camareira, (c) =>
+      esperarErro(chamar(c, 'registrar_ticket_sistema_interno', [id, null, null]), [
+        'PERFIL_SEM_PERMISSAO',
+      ]),
+    );
+    await comUsuario(eletrica, (c) =>
+      esperarErro(chamar(c, 'registrar_ticket_sistema_interno', [id, null, null]), [
+        'PERFIL_SEM_PERMISSAO',
+      ]),
+    );
+    await comUsuario(gestaoHig, (c) =>
+      chamar(c, 'registrar_ticket_sistema_interno', [id, 'OS 1', null]),
+    );
+    await comUsuario(gestaoHig, (c) =>
+      esperarErro(chamar(c, 'registrar_ticket_sistema_interno', [id, 'OS 2', null]), [
+        'TICKET_ESTADO_INVALIDO',
+      ]),
+    );
+    expect(await ticket(id)).toMatchObject({ protocolo_externo: 'OS 1' });
+
+    const cancelado = await abrir();
+    await comUsuario(gestao, (c) => chamar(c, 'cancelar_ticket', [cancelado, 'Duplicado']));
+    await comUsuario(gestaoHig, (c) =>
+      esperarErro(chamar(c, 'registrar_ticket_sistema_interno', [cancelado, null, null]), [
+        'TICKET_ESTADO_INVALIDO',
+      ]),
+    );
+    await comUsuario(gestaoHig, (c) =>
+      esperarErro(chamar(c, 'cancelar_ticket', [id, 'Engano']), ['TICKET_ESTADO_INVALIDO']),
+    );
+  });
+
+  it('foto não entra em ticket registrado', async () => {
+    const id = await abrir();
+    await comUsuario(gestaoHig, (c) =>
+      chamar(c, 'registrar_ticket_sistema_interno', [id, null, null]),
+    );
+    await comUsuario(gestaoHig, (c) =>
+      esperarErro(chamar(c, 'adicionar_foto_ticket', [id, 'ABERTURA', 'image/jpeg', JPEG]), [
+        'TICKET_ESTADO_INVALIDO',
+      ]),
+    );
+  });
+
+  it('gestão da higienização cancela com motivo', async () => {
+    const id = await abrir();
+    await comUsuario(gestaoHig, (c) => chamar(c, 'cancelar_ticket', [id, 'Duplicado']));
+    expect(await ticket(id)).toMatchObject({ estado: 'CANCELADO', encerrado: true });
+  });
+});

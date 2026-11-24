@@ -4,6 +4,8 @@
 --   -> EM_REPARO (oficina assume, com o colaborador responsável)
 --   -> AGUARDANDO_REVISAO (oficina conclui e descreve o que fez)
 --   -> FINALIZADO (gestão aprova) ou volta para EM_REPARO (gestão devolve)
+-- Enquanto a manutenção não usa o sistema, a gestão da higienização leva o ticket ABERTO
+-- para o sistema interno do hospital e ele encerra como REGISTRADO.
 -- Cada passo grava uma linha em app.ticket_evento (rastreabilidade).
 
 CREATE OR REPLACE FUNCTION app.current_oficina()
@@ -196,7 +198,7 @@ BEGIN
      AND (t.aberto_por <> app.current_user_id() OR t.estado <> 'ABERTO') THEN
     RAISE EXCEPTION 'TICKET_NAO_ENCONTRADO: ticket não encontrado';
   END IF;
-  IF t.estado IN ('FINALIZADO', 'CANCELADO') THEN
+  IF t.estado IN ('FINALIZADO', 'CANCELADO', 'REGISTRADO') THEN
     RAISE EXCEPTION 'TICKET_ESTADO_INVALIDO: o ticket já foi encerrado';
   END IF;
   IF p_etapa = 'CONCLUSAO' AND t.estado NOT IN ('EM_REPARO', 'AGUARDANDO_REVISAO') THEN
@@ -383,9 +385,9 @@ AS $$
 DECLARE
   t app.ticket%ROWTYPE;
 BEGIN
-  PERFORM app.exigir_perfil('GESTAO_MANUTENCAO', 'ADMIN');
+  PERFORM app.exigir_perfil('GESTAO_MANUTENCAO', 'GESTAO_HIGIENIZACAO', 'ADMIN');
   t := app.ticket_para_alterar(p_ticket_id);
-  IF t.estado IN ('FINALIZADO', 'CANCELADO') THEN
+  IF t.estado IN ('FINALIZADO', 'CANCELADO', 'REGISTRADO') THEN
     RAISE EXCEPTION 'TICKET_ESTADO_INVALIDO: o ticket já foi encerrado';
   END IF;
   PERFORM app.exigir_motivo(p_motivo, 'motivo do cancelamento');
@@ -394,6 +396,36 @@ BEGIN
   SET estado = 'CANCELADO', encerrado_em = now(), atualizado_em = now()
   WHERE id = t.id;
   PERFORM app.registrar_evento_ticket(t.id, 'CANCELADO', t.estado, 'CANCELADO', p_motivo,
+    NULL, NULL, t.oficina_id);
+END;
+$$;
+
+-- A gestão da higienização lançou o ticket no sistema interno do hospital: encerra aqui,
+-- guardando o número do chamado de lá (opcional).
+CREATE OR REPLACE FUNCTION app.registrar_ticket_sistema_interno(
+  p_ticket_id uuid,
+  p_protocolo text,
+  p_observacao text
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = app, pg_temp
+AS $$
+DECLARE
+  t app.ticket%ROWTYPE;
+BEGIN
+  PERFORM app.exigir_perfil('GESTAO_HIGIENIZACAO', 'ADMIN');
+  t := app.ticket_para_alterar(p_ticket_id);
+  IF t.estado IN ('FINALIZADO', 'CANCELADO', 'REGISTRADO') THEN
+    RAISE EXCEPTION 'TICKET_ESTADO_INVALIDO: o ticket já foi encerrado';
+  END IF;
+
+  UPDATE app.ticket
+  SET estado = 'REGISTRADO', protocolo_externo = NULLIF(trim(p_protocolo), ''),
+      encerrado_em = now(), atualizado_em = now()
+  WHERE id = t.id;
+  PERFORM app.registrar_evento_ticket(t.id, 'REGISTRADO', t.estado, 'REGISTRADO', p_observacao,
     NULL, NULL, t.oficina_id);
 END;
 $$;
