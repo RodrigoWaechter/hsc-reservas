@@ -114,14 +114,14 @@ export default async function registrarRotasLeitos(app: FastifyInstance): Promis
 
   app.post('/leitos/:id/estado', { preHandler: exigirAutenticacao }, async (req, reply) => {
     const corpo = EntradaEstado.parse(req.body);
-    return comContextoDoUsuario(id(req), async (c, ctx) => {
+    await comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, 'NIR');
       await chamar(c, 'ajustar_estado_leito', [
         paramId(req),
         corpo.estado,
         corpo.motivo,
       ]);
-      return reply.code(204).send();
     });
+    return reply.code(204).send();
   });
 }

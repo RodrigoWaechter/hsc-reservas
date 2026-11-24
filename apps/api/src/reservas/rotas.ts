@@ -151,7 +151,7 @@ export default async function registrarRotasReservas(app: FastifyInstance): Prom
   app.patch('/reservas/:id', { preHandler: exigirAutenticacao }, async (req, reply) => {
     const corpo = EntradaEdicao.parse(req.body);
     const { id: reservaId } = req.params as { id: string };
-    return comContextoDoUsuario(id(req), async (c, ctx) => {
+    await comContextoDoUsuario(id(req), async (c, ctx) => {
       if (corpo.setorOrigemId) {
         if (ctx.perfil === 'SETOR' && !ctx.setores.includes(corpo.setorOrigemId)) {
           throw new ErroApp(
@@ -172,34 +172,34 @@ export default async function registrarRotasReservas(app: FastifyInstance): Prom
       if (corpo.isolamento !== undefined) dados.isolamento = corpo.isolamento;
       if (corpo.observacao !== undefined) dados.observacao = corpo.observacao;
       await chamar(c, 'editar_reserva', [reservaId, dados]);
-      return reply.code(204).send();
     });
+    return reply.code(204).send();
   });
 
   app.patch('/reservas/:id/prioridade', { preHandler: exigirAutenticacao }, async (req, reply) => {
     const corpo = EntradaPrioridade.parse(req.body);
     const { id: reservaId } = req.params as { id: string };
-    return comContextoDoUsuario(id(req), async (c, ctx) => {
+    await comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, 'NIR');
       await chamar(c, 'definir_prioridade', [reservaId, corpo.prioridade]);
-      return reply.code(204).send();
     });
+    return reply.code(204).send();
   });
 
   app.post('/reservas/:id/leito', { preHandler: exigirAutenticacao }, async (req, reply) => {
     const corpo = EntradaAssociar.parse(req.body);
     const { id: reservaId } = req.params as { id: string };
-    return comContextoDoUsuario(id(req), async (c, ctx) => {
+    await comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, 'NIR');
       await chamar(c, 'associar_leito', [reservaId, corpo.leitoId, corpo.estadoConfirmado]);
-      return reply.code(204).send();
     });
+    return reply.code(204).send();
   });
 
   app.post('/reservas/:id/leito/troca', { preHandler: exigirAutenticacao }, async (req, reply) => {
     const corpo = EntradaTroca.parse(req.body);
     const { id: reservaId } = req.params as { id: string };
-    return comContextoDoUsuario(id(req), async (c, ctx) => {
+    await comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, 'NIR');
       await chamar(c, 'trocar_leito', [
         reservaId,
@@ -207,17 +207,17 @@ export default async function registrarRotasReservas(app: FastifyInstance): Prom
         corpo.motivo,
         corpo.estadoConfirmado,
       ]);
-      return reply.code(204).send();
     });
+    return reply.code(204).send();
   });
 
   app.post('/reservas/:id/cancelamento', { preHandler: exigirAutenticacao }, async (req, reply) => {
     const corpo = EntradaCancelamento.parse(req.body);
     const { id: reservaId } = req.params as { id: string };
-    return comContextoDoUsuario(id(req), async (c, ctx) => {
+    await comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, 'NIR');
       await chamar(c, 'cancelar_reserva', [reservaId, corpo.motivo]);
-      return reply.code(204).send();
     });
+    return reply.code(204).send();
   });
 }

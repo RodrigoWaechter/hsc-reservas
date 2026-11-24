@@ -70,10 +70,10 @@ export default async function registrarRotasDemandas(app: FastifyInstance): Prom
   app.post('/demandas/:id/cancelar', { preHandler: exigirAutenticacao }, async (req, reply) => {
     const corpo = EntradaCancelar.parse(req.body);
     const { id: demandaId } = req.params as { id: string };
-    return comContextoDoUsuario(id(req), async (c, ctx) => {
+    await comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, 'CAMAREIRA');
       await chamar(c, 'cancelar_demanda', [demandaId, corpo.colaboradorToken]);
-      return reply.code(204).send();
     });
+    return reply.code(204).send();
   });
 }

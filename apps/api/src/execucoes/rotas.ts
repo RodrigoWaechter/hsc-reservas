@@ -164,14 +164,14 @@ export default async function registrarRotasExecucoes(app: FastifyInstance): Pro
 
   app.post('/execucoes/:id/correcao', { preHandler: exigirAutenticacao }, async (req, reply) => {
     const corpo = EntradaCorrecao.parse(req.body);
-    return comContextoDoUsuario(id(req), async (c, ctx) => {
+    await comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, 'NIR');
       await chamar(c, 'corrigir_fim_execucao', [
         paramId(req),
         corpo.tipoLimpeza ?? null,
         corpo.motivo,
       ]);
-      return reply.code(204).send();
     });
+    return reply.code(204).send();
   });
 }

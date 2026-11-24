@@ -214,10 +214,10 @@ export default async function registrarRotasCadastros(app: FastifyInstance): Pro
   app.put('/metas/:tipo', { preHandler: exigirAutenticacao }, async (req, reply) => {
     const tipo = TipoLimpeza.parse((req.params as { tipo: string }).tipo);
     const corpo = CorpoMeta.parse(req.body);
-    return comContextoDoUsuario(id(req), async (c, ctx) => {
+    await comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, 'ADMIN', 'GESTAO_HIGIENIZACAO');
       await chamar(c, 'salvar_meta_tempo', [tipo, corpo.minutosLimpeza, corpo.minutosVestir]);
-      return reply.code(204).send();
     });
+    return reply.code(204).send();
   });
 }

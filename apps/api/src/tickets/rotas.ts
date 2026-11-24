@@ -229,55 +229,55 @@ export default async function registrarRotasTickets(app: FastifyInstance): Promi
   app.post('/tickets/:id/encaminhar', { preHandler: exigirAutenticacao }, async (req, reply) => {
     const ticketId = ticketDaRota(req);
     const corpo = EntradaEncaminhar.parse(req.body);
-    return comContextoDoUsuario(id(req), async (c, ctx) => {
+    await comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, ...PERFIS_GESTAO);
       await chamar(c, 'encaminhar_ticket', [ticketId, corpo.oficinaId, corpo.observacao ?? null]);
-      return reply.code(204).send();
     });
+    return reply.code(204).send();
   });
 
   app.post('/tickets/:id/iniciar', { preHandler: exigirAutenticacao }, async (req, reply) => {
     const ticketId = ticketDaRota(req);
     const corpo = EntradaIniciar.parse(req.body ?? {});
-    return comContextoDoUsuario(id(req), async (c, ctx) => {
+    await comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, ...PERFIS_REPARO);
       await chamar(c, 'iniciar_reparo_ticket', [
         ticketId,
         corpo.responsavelId ?? null,
         corpo.observacao ?? null,
       ]);
-      return reply.code(204).send();
     });
+    return reply.code(204).send();
   });
 
   app.post('/tickets/:id/concluir', { preHandler: exigirAutenticacao }, async (req, reply) => {
     const ticketId = ticketDaRota(req);
     const corpo = EntradaConcluir.parse(req.body);
-    return comContextoDoUsuario(id(req), async (c, ctx) => {
+    await comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, ...PERFIS_REPARO);
       await chamar(c, 'concluir_reparo_ticket', [ticketId, corpo.observacao]);
-      return reply.code(204).send();
     });
+    return reply.code(204).send();
   });
 
   app.post('/tickets/:id/revisar', { preHandler: exigirAutenticacao }, async (req, reply) => {
     const ticketId = ticketDaRota(req);
     const corpo = EntradaRevisar.parse(req.body);
-    return comContextoDoUsuario(id(req), async (c, ctx) => {
+    await comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, ...PERFIS_GESTAO);
       await chamar(c, 'revisar_ticket', [ticketId, corpo.aprovado, corpo.observacao ?? null]);
-      return reply.code(204).send();
     });
+    return reply.code(204).send();
   });
 
   app.post('/tickets/:id/cancelar', { preHandler: exigirAutenticacao }, async (req, reply) => {
     const ticketId = ticketDaRota(req);
     const corpo = EntradaCancelar.parse(req.body);
-    return comContextoDoUsuario(id(req), async (c, ctx) => {
+    await comContextoDoUsuario(id(req), async (c, ctx) => {
       exigirPerfil(ctx, ...PERFIS_GESTAO);
       await chamar(c, 'cancelar_ticket', [ticketId, corpo.motivo]);
-      return reply.code(204).send();
     });
+    return reply.code(204).send();
   });
 
   // Oficinas com seus colaboradores; `minha` marca a oficina do login de oficina.
